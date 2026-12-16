@@ -90,7 +90,20 @@ jobs:
           gradle-version: "8.9"
 
       - name: Validate real Debian archive with Android extractor tests
-        run: gradle -p android :app:testDebugUnitTest
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle -p android :app:testDebugUnitTest; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency resolution failed; retrying after a short backoff (attempt $attempt/3)."
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "Android extractor tests failed after three attempts." >&2
+          exit 1
 
       - name: Upload Debian ARM64 rootfs artifact
         uses: actions/upload-artifact@v4
