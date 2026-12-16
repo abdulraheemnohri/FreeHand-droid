@@ -46,7 +46,7 @@ object ProotCommandBuilder {
             "HOME=/root",
             "USER=root",
             "LOGNAME=root",
-            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "PATH=/root/.local/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "LANG=C.UTF-8",
             "TERM=xterm-256color"
         )
