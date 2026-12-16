@@ -10,7 +10,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.nio.file.attribute.PosixFilePermission
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.GZIPInputStream
@@ -234,18 +233,9 @@ class SafeTarGzExtractor {
     }
 
     private fun applyMode(path: Path, rawMode: Int) {
-        val mode = rawMode and 0x1ff
-        val permissions = mutableSetOf<PosixFilePermission>()
-        if (mode and 0x100 != 0) permissions += PosixFilePermission.OWNER_READ
-        if (mode and 0x080 != 0) permissions += PosixFilePermission.OWNER_WRITE
-        if (mode and 0x040 != 0) permissions += PosixFilePermission.OWNER_EXECUTE
-        if (mode and 0x020 != 0) permissions += PosixFilePermission.GROUP_READ
-        if (mode and 0x010 != 0) permissions += PosixFilePermission.GROUP_WRITE
-        if (mode and 0x008 != 0) permissions += PosixFilePermission.GROUP_EXECUTE
-        if (mode and 0x004 != 0) permissions += PosixFilePermission.OTHERS_READ
-        if (mode and 0x002 != 0) permissions += PosixFilePermission.OTHERS_WRITE
-        if (mode and 0x001 != 0) permissions += PosixFilePermission.OTHERS_EXECUTE
-        Files.setPosixFilePermissions(path, permissions)
+        // unix:mode preserves sticky, setuid and setgid bits in addition to rwx permissions.
+        // This matters for Debian paths such as /tmp and setuid utilities.
+        Files.setAttribute(path, "unix:mode", rawMode and 0xFFF, LinkOption.NOFOLLOW_LINKS)
     }
 
     private fun validateDebianRoot(root: Path) {
