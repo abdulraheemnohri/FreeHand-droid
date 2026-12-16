@@ -142,3 +142,8 @@ The Terminal tab starts a non-exported Android foreground service on explicit us
 - Terminal UI renders the screen buffer rather than printing the raw output stream. Viewport dimensions are measured and sent through PTY TIOCSWINSZ; the kernel delivers SIGWINCH to the foreground process group.
 - Added unit tests for cursor positioning, erase, overwrite, SGR, scrollback, alternate screen and split escape sequences.
 - This is a practical VT subset, not full xterm/DEC VT compatibility. Mouse reporting, advanced keyboard protocols, sixel/inline graphics, all DEC modes, Unicode grapheme width, and complete IME raw-key behavior remain limitations.
+
+
+### Terminal input controls
+
+Added an on-screen terminal key strip for Escape, arrow navigation, Home/End, Tab, Backspace and Ctrl+C/D/L. Physical keyboard key events are mapped where Android/Compose delivers them to the command field. Text entry remains line-oriented through the IME; full raw-key/IME composition integration is still a known limitation for interactive full-screen editors.
