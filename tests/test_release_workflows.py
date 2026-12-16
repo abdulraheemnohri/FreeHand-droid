@@ -91,7 +91,7 @@ def test_desktop_build_node_requirement_matches_the_toolchain_and_docs():
 
 
 def test_workflows_declare_least_privilege_permissions_and_pin_third_party_actions():
-    sha_ref = re.compile(r"uses:\s+[\w.-]+/[\w.-]+@[0-9a-f]{40}\b")
+    sha_ref = re.compile(r"uses:\s+[\w.-]+(?:/[\w.-]+)+@[0-9a-f]{40}\b")
     for path in sorted(WORKFLOWS.glob("*.yml")):
         source = path.read_text()
         assert re.search(r"(?m)^permissions:\n  contents: read\n", source), path.name
