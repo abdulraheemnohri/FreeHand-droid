@@ -42,18 +42,19 @@ Implemented in the feature branch:
 - Pinned uv + upstream FreeHand provisioning script, safe APK-asset copy into Debian, tested PRoot command-plan builder, and foreground provisioning service.
 - Foreground service streams redacted logs, supports cancellation, and prepares Debian DNS from Android's active network before provisioning and FreeHand server launch.
 
-CI run 49738107773 successfully produced Debian Bookworm 12.15 ARM64, passed archive metadata checks, ran the pinned source-checkout + `uv sync --locked` FreeHand provisioning smoke test under ARM64 QEMU, and passed the Android extractor against the actual archive. The Compose installer supports local tar.gz import with pinned SHA-256 verification. The FreeHand bootstrap now runs through a foreground service using rootless PRoot, with redacted logs, cancellation, and restart recognition from the install manifest. The FreeHand web launcher prepares DNS from Android's active network. Review corrected the detached `--background` invocation: Android now supervises upstream `--daemon` mode in the foreground and reads its own `web.json`. Provisioning logs redact generic URL and JSON token values. Physical-device validation of the complete Debian + PRoot + FreeHand flow remains outstanding.
+Debian workflow 49744078185 successfully produced Debian Bookworm 12.15 ARM64, verified archive ownership and special permission metadata, ran pinned FreeHand provisioning under ARM64 QEMU, started the original upstream `freehand web --daemon`, passed authenticated `/api/ping`, shut down through authenticated `/api/shutdown`, and verified process/state-file cleanup. The same run passed the Android extractor against the actual Debian archive. Android CI 49745642727 and PRoot-enabled CI 49745642763 both passed after the server lifecycle, OAuth popup, symlink and log-redaction review. The PRoot-enabled APK is a debug build; physical-device validation remains outstanding. The FreeHand server is currently supervised in the app process, not a dedicated Android foreground service, so persistence after Android reclaims the app process is not guaranteed.
 
 ## Install Debian and FreeHand
 
-1. Install the PRoot-enabled Android APK from [successful build run 49739583003](https://github.com/abdulraheemnohri/FreeHand-droid/actions/runs/49739583003) (`proot-android-arm64` artifact).
-2. Download the `debian-bookworm-arm64-rootfs` artifact ZIP from [successful rootfs run 49738107773](https://github.com/abdulraheemnohri/FreeHand-droid/actions/runs/49738107773), or open the [Debian rootfs workflow](https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml) to run it again.
+1. Install the PRoot-enabled Android APK from [successful build run 49745642763](https://github.com/abdulraheemnohri/FreeHand-droid/actions/runs/49745642763) (`proot-android-arm64` artifact).
+2. Download the `debian-bookworm-arm64-rootfs` artifact ZIP from [successful rootfs run 49744078185](https://github.com/abdulraheemnohri/FreeHand-droid/actions/runs/49744078185), or open the [Debian rootfs workflow](https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml) to run it again.
 3. Extract the ZIP on the device and select `debian-bookworm-arm64-rootfs.tar.gz` from Settings → Debian ARM64 installer.
 4. The app verifies the pinned SHA-256, safely extracts Debian, and validates the rootfs before activation.
 5. In the same Settings screen, select **Install original FreeHand**. Keep Wi-Fi or mobile data connected while the foreground provisioning service installs Debian prerequisites, managed Python and the pinned upstream FreeHand source.
 6. Open the FreeHand tab and launch the original upstream web interface.
+7. Use the original FreeHand web UI's provider settings/sign-in. User-initiated OAuth popups are handed to the Android browser; this flow still needs physical-device validation.
 
-The rootfs artifact is retained by GitHub Actions for 30 days. The current pinned archive SHA-256 is:
+The rootfs and PRoot build artifacts are retained by GitHub Actions for 30 days. The current pinned Debian archive SHA-256 is:
 `78a53dda30c4412b8a6d6907cde95cf9008cb04325ce1b5ba346a31c8b2aa8bc`.
 ## Build on Windows 10
 
@@ -69,7 +70,10 @@ The rootfs artifact is retained by GitHub Actions for 30 days. The current pinne
 - Rootfs artifact: `debian-bookworm-arm64-rootfs`.
 - Distribution: Debian Bookworm 12.15, ARM64.
 - Archive SHA-256: `78a53dda30c4412b8a6d6907cde95cf9008cb04325ce1b5ba346a31c8b2aa8bc`.
-- Latest successful artifact: run 49738107773, artifact ID 16971034802.
+- PRoot APK build: run 49745642763, artifact ID 16975150130.
+- PRoot APK SHA-256: `d870e868e727662adfc4279c7f42293533bdac8cc5cb4a67961d7394d0f10c9b`.
+- PRoot runtime ZIP SHA-256: `362dc4ad7e009ec9c1d7c80a89c0fc13f52c93c07c05df4b82642ddaf34c98bf`.
+- Latest successful artifact: run 49744078185, artifact ID 16973319621.
 - Rootfs source image digest:
   `debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f`.
 
