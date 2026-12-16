@@ -7,7 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,11 +24,10 @@ class PtyTerminalSession private constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutableOutput = MutableStateFlow("")
     val output: StateFlow<String> = mutableOutput.asStateFlow()
-    private var reader: Job? = null
 
     init {
         NativePty.resize(handle.masterFd, DEFAULT_COLUMNS, DEFAULT_ROWS)
-        reader = scope.launch {
+        scope.launch {
             val buffer = ByteArray(4096)
             try {
                 while (!closed.get()) {
@@ -68,9 +66,17 @@ class PtyTerminalSession private constructor(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
-        NativePty.terminate(handle.pid)
-        NativePty.closeFd(handle.masterFd)
-        scope.cancel()
+        Thread({
+            try {
+                NativePty.terminate(handle.pid)
+            } finally {
+                NativePty.closeFd(handle.masterFd)
+                scope.cancel()
+            }
+        }, "freehand-pty-cleanup").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     companion object {
@@ -86,9 +92,7 @@ class PtyTerminalSession private constructor(
             }
             val paths = ProotRuntimePaths.from(context)
             check(paths.isAvailable) { "The packaged ARM64 PRoot executable or loader is missing." }
-            val supervisor = ProotProcessSupervisor(paths, rootfs) {
-                AndroidNetworkConfigWriter(context).configure(rootfs)
-            }
+            AndroidNetworkConfigWriter(context).configure(rootfs)
             val command = ProotCommandBuilder.build(
                 prootBinary = paths.executable,
                 rootfs = rootfs,
