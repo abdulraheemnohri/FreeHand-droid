@@ -10,7 +10,6 @@ readonly UV_ARCHIVE="uv-aarch64-unknown-linux-gnu.tar.gz"
 readonly UV_URL="https://github.com/astral-sh/uv/releases/download/0.13.16/${UV_ARCHIVE}"
 readonly UV_SHA256="749fd234af76f25cbcce0d2d2e9be86e3c0d66fbfe41d8154f29f29b9face1fe"
 readonly FREEHAND_COMMIT="09a136c062cfeeb550eeffc3d58883e01315a882"
-readonly FREEHAND_SPEC="git+https://github.com/microsoft/FreeHand@${FREEHAND_COMMIT}"
 
 fail() {
     printf 'FreeHand provisioning error: %s\n' "$*" >&2
