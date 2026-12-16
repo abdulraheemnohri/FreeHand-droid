@@ -12,7 +12,6 @@ The provisioning script is packaged at:
 - uv: `0.13.16`, downloaded from the official Astral GitHub release.
 - uv archive SHA-256: `749fd234af76f25cbcce0d2d2e9be86e3c0d66fbfe41d8154f29f29b9face1fe`.
 - Microsoft FreeHand source revision: `09a136c062cfeeb550eeffc3d58883e01315a882`.
-- FreeHand install spec: `git+https://github.com/microsoft/FreeHand@09a136c062cfeeb550eeffc3d58883e01315a882`.
 - Python runtime: uv-managed Python 3.12.
 
 The script verifies the uv archive hash before installing it, installs the required Debian packages,
@@ -30,13 +29,13 @@ It exposes the resulting CLI through a small `/usr/local/bin/freehand` launcher,
 - No provider credentials or API keys are requested, generated, stored or logged by this script.
 - User authentication remains a separate interactive `freehand login` action.
 - The script does not modify the repository's `src/freehand/` tree. It installs the upstream revision
-  into uv's isolated tool environment inside Debian.
+  into its pinned project virtual environment inside Debian.
 
 ## Android integration status
 
 The script is packaged as an app asset and syntax-checked in CI. A safe asset installer copies it into
 Debian `/tmp`, and `FreeHandProvisioningPlanBuilder` constructs a PRoot argv/environment plan that
-rejects host paths outside the selected rootfs. Unit tests cover both components. The plan is not yet executed by an Android process supervisor: foreground-service lifecycle, streamed logs, retry and user-triggered login still need to be connected. The Debian ARM64 QEMU smoke test passed in workflow run 49735059221, including the pinned uv hash check, upstream FreeHand installation and `freehand --help`.
+rejects host paths outside the selected rootfs. Unit tests cover both components. The plan is not yet executed by an Android process supervisor: foreground-service lifecycle, streamed logs, retry and user-triggered login still need to be connected. The initial Debian ARM64 QEMU smoke test passed in workflow run 49735059221 using the first uv tool-install method. The current source-checkout + `uv sync --locked` implementation is being revalidated in workflow run 49737771426; do not treat that newer method as qualified until its run passes.
 
 ## Security notes
 
