@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,6 +13,8 @@
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
+
+extern char **environ;
 
 static void throw_io(JNIEnv *env, const char *message) {
     jclass cls = (*env)->FindClass(env, "java/io/IOException");
@@ -43,6 +46,35 @@ fail:
     return NULL;
 }
 
+static char **copy_environment(const char *loader_path) {
+    size_t count = 0;
+    for (char **entry = environ; entry != NULL && *entry != NULL; entry++) count++;
+    char **result = calloc(count + 2, sizeof(char *));
+    if (result == NULL) return NULL;
+    size_t out = 0;
+    for (char **entry = environ; entry != NULL && *entry != NULL; entry++) {
+        if (strncmp(*entry, "PROOT_LOADER=", 13) == 0) continue;
+        result[out] = strdup(*entry);
+        if (result[out] == NULL) goto fail;
+        out++;
+    }
+    size_t loader_length = strlen(loader_path) + sizeof("PROOT_LOADER=");
+    result[out] = malloc(loader_length);
+    if (result[out] == NULL) goto fail;
+    snprintf(result[out], loader_length, "PROOT_LOADER=%s", loader_path);
+    return result;
+fail:
+    for (size_t i = 0; i <= out; i++) free(result[i]);
+    free(result);
+    return NULL;
+}
+
+static void free_environment(char **environment) {
+    if (environment == NULL) return;
+    for (size_t i = 0; environment[i] != NULL; i++) free(environment[i]);
+    free(environment);
+}
+
 static void free_argv(char **argv) {
     if (argv == NULL) return;
     for (size_t i = 0; argv[i] != NULL; i++) free(argv[i]);
@@ -65,12 +97,21 @@ Java_com_nexora_freehand_runtime_NativePty_start(JNIEnv *env, jclass clazz,
         return NULL;
     }
 
+    char **child_environment = copy_environment(loader_path);
+    if (child_environment == NULL) {
+        (*env)->ReleaseStringUTFChars(env, loader, loader_path);
+        free_argv(argv);
+        throw_io(env, "Could not prepare the Linux process environment.");
+        return NULL;
+    }
+
     int master = posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC);
     if (master < 0 || grantpt(master) != 0 || unlockpt(master) != 0) {
         int saved = errno;
         if (master >= 0) close(master);
         (*env)->ReleaseStringUTFChars(env, loader, loader_path);
         free_argv(argv);
+        free_environment(child_environment);
         errno = saved;
         throw_io(env, "Could not allocate a Linux pseudo-terminal.");
         return NULL;
@@ -81,6 +122,7 @@ Java_com_nexora_freehand_runtime_NativePty_start(JNIEnv *env, jclass clazz,
         close(master);
         (*env)->ReleaseStringUTFChars(env, loader, loader_path);
         free_argv(argv);
+        free_environment(child_environment);
         throw_io(env, "Could not resolve the pseudo-terminal slave.");
         return NULL;
     }
@@ -90,6 +132,7 @@ Java_com_nexora_freehand_runtime_NativePty_start(JNIEnv *env, jclass clazz,
         close(master);
         (*env)->ReleaseStringUTFChars(env, loader, loader_path);
         free_argv(argv);
+        free_environment(child_environment);
         throw_io(env, "Could not fork the Linux terminal process.");
         return NULL;
     }
@@ -104,13 +147,13 @@ Java_com_nexora_freehand_runtime_NativePty_start(JNIEnv *env, jclass clazz,
             dup2(slave, STDOUT_FILENO) < 0 ||
             dup2(slave, STDERR_FILENO) < 0) _exit(126);
         if (slave > STDERR_FILENO) close(slave);
-        if (setenv("PROOT_LOADER", loader_path, 1) != 0) _exit(126);
-        execv(argv[0], argv);
+        execve(argv[0], argv, child_environment);
         _exit(127);
     }
 
     (*env)->ReleaseStringUTFChars(env, loader, loader_path);
     free_argv(argv);
+    free_environment(child_environment);
 
     jlong values[2] = {(jlong)master, (jlong)pid};
     jlongArray result = (*env)->NewLongArray(env, 2);
@@ -133,7 +176,7 @@ Java_com_nexora_freehand_runtime_NativePty_read(JNIEnv *env, jclass clazz,
     if (buffer == NULL) return -1;
     ssize_t count;
     do { count = read(fd, buffer, (size_t)capacity); } while (count < 0 && errno == EINTR);
-    if (count > 0) (*env)->ReleaseByteArrayRegion(env, target, 0, (jsize)count, buffer);
+    if (count > 0) (*env)->SetByteArrayRegion(env, target, 0, (jsize)count, buffer);
     (*env)->ReleaseByteArrayElements(env, target, buffer, JNI_ABORT);
     return (jint)count;
 }
