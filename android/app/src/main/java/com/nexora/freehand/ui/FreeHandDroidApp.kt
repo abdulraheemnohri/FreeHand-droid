@@ -91,10 +91,7 @@ fun FreeHandDroidApp() {
         when (destination) {
             Destination.HOME -> HomeScreen(padding) { selected = Destination.SETTINGS.ordinal }
             Destination.TERMINAL -> LinuxTerminalScreen(padding)
-            Destination.FILES -> InformationScreen(
-                padding, "Linux Files",
-                "The file browser will expose the Debian filesystem and user-approved shared folders."
-            )
+            Destination.FILES -> LinuxFilesScreen(padding)
             Destination.FREEHAND -> FreeHandScreen(padding)
             Destination.SETTINGS -> DebianInstallerScreen(
                 padding = padding,
