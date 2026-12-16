@@ -160,10 +160,9 @@ class SafeTarGzExtractor(
                 !Files.isSymbolicLink(source)) { "Hardlink target is not a regular file" }
             try {
                 hardLinkCreator(link, source)
-            } catch (failure: IOException) {
+            } catch (linkFailure: Exception) {
                 // Some Android app-private filesystems reject hard links even when both
-                // paths are on the same volume. A byte-for-byte regular-file copy is a
-                // safe semantic fallback for Debian package files.
+                // paths are on the same volume. Copy the verified regular file instead.
                 require(!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) {
                     "Hardlink destination already exists: $link"
                 }
@@ -172,31 +171,9 @@ class SafeTarGzExtractor(
                     "Rootfs expanded size limit exceeded while materializing hardlink"
                 }
                 Files.copy(source, link, StandardCopyOption.COPY_ATTRIBUTES)
-                val sourceMode = Files.getAttribute(source, "unix:mode", LinkOption.NOFOLLOW_LINKS) as? Int
-                if (sourceMode != null) applyMode(link, sourceMode)
-                expanded += copyBytes
-            } catch (failure: UnsupportedOperationException) {
-                require(!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) {
-                    "Hardlink destination already exists: $link"
-                }
-                val copyBytes = Files.size(source)
-                require(expanded <= maxExpandedBytes - copyBytes) {
-                    "Rootfs expanded size limit exceeded while materializing hardlink"
-                }
-                Files.copy(source, link, StandardCopyOption.COPY_ATTRIBUTES)
-                val sourceMode = Files.getAttribute(source, "unix:mode", LinkOption.NOFOLLOW_LINKS) as? Int
-                if (sourceMode != null) applyMode(link, sourceMode)
-                expanded += copyBytes
-            } catch (failure: SecurityException) {
-                require(!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) {
-                    "Hardlink destination already exists: $link"
-                }
-                val copyBytes = Files.size(source)
-                require(expanded <= maxExpandedBytes - copyBytes) {
-                    "Rootfs expanded size limit exceeded while materializing hardlink"
-                }
-                Files.copy(source, link, StandardCopyOption.COPY_ATTRIBUTES)
-                val sourceMode = Files.getAttribute(source, "unix:mode", LinkOption.NOFOLLOW_LINKS) as? Int
+                val sourceMode = runCatching {
+                    Files.getAttribute(source, "unix:mode", LinkOption.NOFOLLOW_LINKS) as? Int
+                }.getOrNull()
                 if (sourceMode != null) applyMode(link, sourceMode)
                 expanded += copyBytes
             }
