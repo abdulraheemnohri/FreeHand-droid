@@ -26,10 +26,14 @@ Run **Actions → Build Debian ARM64 rootfs → Run workflow** on
 `feature/android-linux-runtime`. Successful runs upload `debian-bookworm-arm64-rootfs` for
 30 days. The archive and manifest must be treated as a matched pair. The Android installer must verify SHA-256 before extracting any bytes. If no permanent download source is configured, the user can download the Actions artifact, extract the ZIP, choose the `.tar.gz` file in the app, and let the app verify the pinned archive hash before installation.
 
-The build normalizes archive entry order, timestamps and numeric ownership while preserving modes,
-symlinks and hardlinks, then uses `gzip -n`. This makes the rootfs archive hash reproducible across
-builds from the pinned image. The app's local importer is size-bounded, cancellation-aware and
-publishes the cached archive only after its SHA-256 matches the pinned descriptor.
+The build normalizes archive entry order and timestamps while preserving numeric UID/GID, rwx
+permissions, sticky/setuid/setgid bits, symlinks and hardlinks, then uses `gzip -n`. This makes the
+rootfs archive hash reproducible across builds from the pinned image. The Android extractor preserves
+Unix mode bits and validates the real Debian archive in CI. Its files remain owned by the Android app
+UID because an unprivileged app cannot chown arbitrary host files; PRoot's root-id mode supplies the
+guest-root identity. Exact group-ownership behavior remains part of physical-device qualification.
+The local importer is size-bounded, cancellation-aware and publishes the cached archive only after its
+SHA-256 matches the pinned descriptor.
 
 ## Extraction security requirements
 
