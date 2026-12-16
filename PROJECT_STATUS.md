@@ -40,9 +40,9 @@
 - Debian installer Compose screen is connected to Settings, exposes install/cancel/status, and persists the last visible state in app preferences.
 - Installer screen validates the installed Debian marker files instead of treating any directory as a successful installation.
 - Download and extraction progress callbacks are throttled to avoid excessive UI and preference updates.
-- The UI intentionally disables installation until a permanent checksum-pinned artifact descriptor is configured; no temporary Actions URL is embedded.
+- Network-based installation remains disabled until a permanent checksum-pinned source exists; the installer now supports a user-selected local tar.gz archive and verifies its pinned SHA-256 before extraction. No temporary Actions URL is embedded.
 - Added a Debian ARM64 provisioning script that installs a hash-pinned uv binary and the unmodified upstream FreeHand at a pinned Git commit; validates `freehand --help` and writes a non-secret install manifest.
-- Added CI shell syntax validation. The first QEMU smoke test successfully installed Debian prerequisites and verified/downloaded uv, then exposed an overly strict uv version-string check; the check now accepts the architecture suffix and a rerun is pending.
+- Added CI shell syntax validation. Debian ARM64 QEMU provisioning smoke test 49735059221 passed: it installed Debian prerequisites, verified the pinned uv binary, installed the upstream FreeHand commit and successfully ran `freehand --help`.
 - Added safe asset copying into Debian `/tmp` and a PRoot command-plan builder for executing the packaged bootstrap script.
 - No files under `src/freehand/` were changed.
 
@@ -79,7 +79,7 @@
 ## Not yet implemented or qualified
 
 - Configure a permanent, checksum-pinned Debian rootfs download source. The installer UI remains disabled until this is supplied.
-- Complete the corrected Debian ARM64 QEMU FreeHand provisioning smoke test. The first attempt installed prerequisites and verified uv's hash, then failed only because the version check did not allow uv's architecture suffix; the check is fixed and the workflow rerun is queued.
+- Add process supervision to execute the tested bootstrap plan from Android, with foreground-service lifecycle, streamed logs and cancellation.
 - Connect bootstrap asset installation and the PRoot command plan to a managed Android process/foreground service.
 - Foreground service/process lifecycle recovery across Android process death.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
@@ -91,7 +91,7 @@
 
 1. Verify Android/PRoot CI for the latest crash-recovery, bootstrap-asset and command-plan changes.
 2. Complete the corrected Debian ARM64 QEMU provisioning smoke test.
-3. Establish a permanent checksum-pinned rootfs download source or add a verified local-archive import flow.
+3. Keep local archive import available and consider a permanent checksum-pinned source only if a stable hosting location is approved.
 4. Connect bootstrap execution to an Android process supervisor and foreground service.
 5. Validate original `freehand web --background` on physical Android ARM64 hardware.
 6. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
