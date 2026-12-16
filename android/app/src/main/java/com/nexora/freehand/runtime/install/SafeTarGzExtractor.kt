@@ -31,7 +31,7 @@ class SafeTarGzExtractor {
         require(archive.length() in 1..maxArchiveBytes) { "Rootfs archive exceeds size limit" }
         require(expectedSha256.matches(Regex("[a-fA-F0-9]{64}"))) { "A pinned SHA-256 is required" }
         require(maxEntries > 0 && maxExpandedBytes > 0) { "Extraction limits must be positive" }
-        val actualHash = sha256(archive)
+        val actualHash = sha256(archive, checkActive)
         require(MessageDigest.isEqual(
             actualHash.lowercase().toByteArray(),
             expectedSha256.lowercase().toByteArray()
@@ -75,6 +75,7 @@ class SafeTarGzExtractor {
         var entryCount = 0
         var expanded = 0L
         var lastProgressBytes = 0L
+        var lastProgressEntries = 0
 
         TarArchiveInputStream(
             GZIPInputStream(BufferedInputStream(FileInputStream(archive)), BUFFER_SIZE)
@@ -83,7 +84,10 @@ class SafeTarGzExtractor {
                 checkActive()
                 val entry = tar.nextTarEntry ?: break
                 entryCount++
-                onProgress(ExtractionProgress(entryCount, maxEntries, expanded, maxExpandedBytes))
+                if (entryCount == 1 || entryCount - lastProgressEntries >= PROGRESS_INTERVAL_ENTRIES) {
+                    lastProgressEntries = entryCount
+                    onProgress(ExtractionProgress(entryCount, maxEntries, expanded, maxExpandedBytes))
+                }
                 require(entryCount <= maxEntries) { "Rootfs contains too many entries" }
                 val relative = normalizeEntryName(entry.name)
                 if (relative.isEmpty()) {
@@ -253,11 +257,12 @@ class SafeTarGzExtractor {
         require(Files.isRegularFile(root.resolve("usr/bin/bash"))) { "Rootfs is missing Bash" }
     }
 
-    private fun sha256(file: File): String {
+    private fun sha256(file: File, checkActive: () -> Unit): String {
         val digest = MessageDigest.getInstance("SHA-256")
         FileInputStream(file).use { input ->
             val buffer = ByteArray(BUFFER_SIZE)
             while (true) {
+                checkActive()
                 val count = input.read(buffer)
                 if (count < 0) break
                 digest.update(buffer, 0, count)
@@ -276,6 +281,7 @@ class SafeTarGzExtractor {
     private companion object {
         const val BUFFER_SIZE = 32 * 1024
         const val PROGRESS_INTERVAL_BYTES = 4L * 1024 * 1024
+        const val PROGRESS_INTERVAL_ENTRIES = 250
         const val DEFAULT_MAX_ARCHIVE_BYTES = 2L * 1024 * 1024 * 1024
         const val DEFAULT_MAX_ENTRIES = 200_000
         const val DEFAULT_MAX_EXPANDED_BYTES = 8L * 1024 * 1024 * 1024
