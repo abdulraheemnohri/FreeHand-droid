@@ -133,3 +133,12 @@ The Files tab uses Android's Storage Access Framework (SAF) document picker to i
 ### Persistent Linux terminal service
 
 The Terminal tab starts a non-exported Android foreground service on explicit user action. The service owns the native PTY and interactive Bash session, so navigating away from the Terminal tab does not close the shell. Its persistent notification provides a Stop action. The session is stopped explicitly from the UI or notification, or when the process/service is terminated by Android. This is not a complete VT/xterm emulator: cursor-addressed full-screen applications, mouse reporting, and full terminal resize/keyboard semantics remain pending.
+
+
+## VT terminal screen engine milestone (2026-12-16)
+
+- Added a stateful VT-style terminal screen buffer with persistent escape-sequence parsing across output chunks.
+- Implements cursor movement/addressing, carriage return, line feed, tab/backspace, erase-in-display/line, insert/delete characters and lines, scroll region behavior, bounded scrollback, SGR basic/bright/256/RGB colors, bold/italic/underline/inverse, save/restore cursor, and DEC alternate screen 1049.
+- Terminal UI renders the screen buffer rather than printing the raw output stream. Viewport dimensions are measured and sent through PTY TIOCSWINSZ; the kernel delivers SIGWINCH to the foreground process group.
+- Added unit tests for cursor positioning, erase, overwrite, SGR, scrollback, alternate screen and split escape sequences.
+- This is a practical VT subset, not full xterm/DEC VT compatibility. Mouse reporting, advanced keyboard protocols, sixel/inline graphics, all DEC modes, Unicode grapheme width, and complete IME raw-key behavior remain limitations.
