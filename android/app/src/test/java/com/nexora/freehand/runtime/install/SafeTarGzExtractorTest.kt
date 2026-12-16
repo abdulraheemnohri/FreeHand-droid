@@ -51,6 +51,26 @@ class SafeTarGzExtractorTest {
     }
 
     @Test
+    fun preservesStickySetuidAndSetgidModeBits() =
+        withArchive(
+            validEntries() + directory("tmp", Integer.parseInt("1777", 8)) +
+                regular("usr/bin/suid-demo", "suid", Integer.parseInt("4755", 8)) +
+                regular("usr/bin/sgid-demo", "sgid", Integer.parseInt("2755", 8))
+        ) { archive, hash ->
+            val root = SafeTarGzExtractor().extract(
+                archive,
+                File(archive.parentFile, "rootfs"),
+                hash
+            )
+            val tmpMode = Files.getAttribute(File(root, "tmp").toPath(), "unix:mode") as Int
+            val suidMode = Files.getAttribute(File(root, "usr/bin/suid-demo").toPath(), "unix:mode") as Int
+            val sgidMode = Files.getAttribute(File(root, "usr/bin/sgid-demo").toPath(), "unix:mode") as Int
+            assertEquals(Integer.parseInt("1777", 8), tmpMode and 0xFFF)
+            assertEquals(Integer.parseInt("4755", 8), suidMode and 0xFFF)
+            assertEquals(Integer.parseInt("2755", 8), sgidMode and 0xFFF)
+        }
+
+    @Test
     fun checksumMismatchDoesNotPublishRootfs() = withArchive(validEntries()) { archive, _ ->
         val destination = File(archive.parentFile, "rootfs")
         try {
@@ -135,6 +155,9 @@ class SafeTarGzExtractorTest {
         regular("usr/bin/apt-get", "apt", 493),
         regular("usr/bin/dpkg", "dpkg", 493)
     )
+
+    private fun directory(name: String, mode: Int) =
+        Item(name, mode = mode, type = TarConstants.LF_DIR)
 
     private data class Item(
         val name: String,
