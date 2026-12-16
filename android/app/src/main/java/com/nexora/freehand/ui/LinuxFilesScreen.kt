@@ -69,19 +69,25 @@ fun LinuxFilesScreen(padding: PaddingValues) {
                     require(displayName.isNotBlank() && displayName != "." && displayName != ".." && !displayName.contains("/") && !displayName.contains(92.toChar())) { "Unsafe document name." }
                     val target = File(current, displayName)
                     require(!target.exists()) { "A file with this name already exists." }
-                    val input = requireNotNull(context.contentResolver.openInputStream(uri)) { "Could not open selected document." }
-                    input.use { source ->
-                        target.outputStream().use { output ->
-                            val buffer = ByteArray(64 * 1024)
-                            var total = 0L
-                            while (true) {
-                                val count = source.read(buffer)
-                                if (count < 0) break
-                                total += count
-                                require(total <= MAX_TRANSFER_BYTES) { "Import exceeds 512 MiB limit." }
-                                output.write(buffer, 0, count)
+                    val staging = File(current, ".freehand-import-${System.nanoTime()}.part")
+                    try {
+                        val input = requireNotNull(context.contentResolver.openInputStream(uri)) { "Could not open selected document." }
+                        input.use { source ->
+                            staging.outputStream().use { output ->
+                                val buffer = ByteArray(64 * 1024)
+                                var total = 0L
+                                while (true) {
+                                    val count = source.read(buffer)
+                                    if (count < 0) break
+                                    total += count
+                                    require(total <= MAX_TRANSFER_BYTES) { "Import exceeds 512 MiB limit." }
+                                    output.write(buffer, 0, count)
+                                }
                             }
                         }
+                        require(!target.exists() && staging.renameTo(target)) { "Could not activate imported file." }
+                    } finally {
+                        staging.delete()
                     }
                     target.name
                 }
