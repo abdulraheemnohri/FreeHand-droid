@@ -1,5 +1,7 @@
 package com.nexora.freehand.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -188,10 +190,15 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                     "The app verifies the pinned SHA-256 before installing.",
                 style = MaterialTheme.typography.bodySmall
             )
-            Text(
-                "Workflow: github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml",
-                style = MaterialTheme.typography.bodySmall
-            )
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse(ROOTFS_WORKFLOW_URL)
+                    )
+                    context.startActivity(intent)
+                }
+            ) { Text("Open Debian build workflow") }
         }
         Text("The installer verifies SHA-256 before extraction, stages the root filesystem before activation, and rejects unsafe archive paths and special files. Cancellation is checked during extraction.", style = MaterialTheme.typography.bodySmall)
         Text("PRoot is rootless userspace compatibility, not a kernel security sandbox. Do not treat it as isolation from Android app permissions.", style = MaterialTheme.typography.bodySmall)
@@ -222,3 +229,7 @@ private fun isValidDebianRootfs(rootfs: File): Boolean =
         File(rootfs, "usr/bin/bash").isFile &&
         File(rootfs, "usr/bin/apt-get").isFile &&
         File(rootfs, "usr/bin/dpkg").isFile
+
+
+private const val ROOTFS_WORKFLOW_URL =
+    "https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml"
