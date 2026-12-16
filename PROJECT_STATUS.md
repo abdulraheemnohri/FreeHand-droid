@@ -35,7 +35,9 @@
 - `SafeTarGzExtractor` added with archive checksum verification, entry/expanded-size limits, traversal checks, link validation, special-file rejection, staged extraction, Debian root validation and atomic activation.
 - Rootfs extractor security tests added; the latest CI run is rechecking TAR type handling after an explicit type-flag fix.
 - `DebianRootfsInstallCoordinator` added: storage preflight, verified download progress, checksum-gated staged extraction, install-state callbacks and cleanup on failure/cancellation.
-- Coordinator preflight tests added. Download source remains injected; no temporary Actions artifact URL is embedded in the app.
+- `SafeTarGzExtractor` now supports cooperative cancellation checks and throttled extraction progress callbacks.
+- Debian installer Compose screen is connected to Settings, exposes install/cancel/status, and persists the last visible state in app preferences.
+- The UI intentionally disables installation until a permanent checksum-pinned artifact descriptor is configured; no temporary Actions URL is embedded.
 - No files under `src/freehand/` were changed.
 
 ## Verified CI artifacts
@@ -62,14 +64,15 @@
 ### Latest Android CI
 
 - TAR type-flag fix commit: `80a2ea05287c97af4c8d3dbf2c719c51e4ffeeec`.
-- Android validation run: 49732460312 — status must be checked before treating tests as passed.
-- PRoot-enabled APK validation run: 49732460308 — status must be checked before treating the artifact as current.
-- Installer coordinator commits: `3affee564198e10db196e05dbc1e3920df6f4382` and `36e069644c3e28229961511c818dd8ee793a67cd`; CI for these commits is pending.
+- Android validation run: 49732460312 — successful, including unit tests and debug APK upload.
+- Latest installer UI/extraction changes are being validated by Android run 49733228956 and PRoot-enabled build run 49733228943; both were in progress at last check.
+- Earlier queued runs cover intermediate commits; do not treat their artifacts as current.
 
 ## Not yet implemented or qualified
 
-- Connect the coordinator to a user-facing installation screen and persistent recovery state. The current coordinator exposes state callbacks and performs storage preflight, but it is not yet wired to Compose or durable process-death recovery.
-- Add cooperative cancellation during extraction and extraction progress reporting; cancellation is currently checked between download and extraction, not inside the synchronous extractor.
+- Add durable install recovery across process death. The UI currently persists the last visible status only; it does not yet restore/reconcile an interrupted installation transaction.
+- Configure a permanent, checksum-pinned Debian rootfs download source. The installer UI remains disabled until this is supplied.
+- Validate the extractor against the actual Debian rootfs archive, including its real symlink and hardlink layout.
 - Provision Debian packages and install the unmodified upstream FreeHand CLI inside Debian.
 - Foreground service/process lifecycle recovery across Android process death.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
@@ -79,9 +82,10 @@
 
 ## Next actions
 
-1. Verify CI for the TAR type fix and installer coordinator commits; fix any compile/test failures.
-2. Inspect the downloaded rootfs artifact and exercise extraction against the real archive, including real-world symlink/hardlink patterns.
-3. Wire the coordinator into a Compose installer screen and add persistent recovery plus cooperative extraction cancellation.
+1. Verify CI for the installer screen and extraction-progress/cancellation commits; fix any compile/test failures.
+2. Inspect the Debian rootfs artifact and exercise extraction against the real archive, including symlink/hardlink patterns.
+3. Establish a permanent checksum-pinned rootfs download source, then enable the installer UI.
+4. Add durable transaction recovery and complete Android runtime installation.
 4. Provision Debian with the required packages and install upstream FreeHand.
 5. Test the complete flow on physical ARM64 Android hardware.
 6. Keep the original source tree unchanged; do not merge or release without explicit approval.
