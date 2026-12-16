@@ -65,20 +65,18 @@
 - Run 49738107773 passed the explicit numeric-owner, sticky-mode, setuid/setgid metadata checks, locked FreeHand provisioning smoke test, and actual Debian archive extraction tests.
 ### PRoot-enabled Android build
 
-- Latest successful PRoot-enabled build: workflow run 49737785195.
-- Commit: `8b36c5f0fbf4491678be45853045123aa269aeb4`.
-- Artifact: `proot-android-arm64`, artifact ID 16971178911.
-- Artifact ZIP size: 17,540,471 bytes; digest: `sha256:2ae7f2d3ed8e2cc2146a9d5abeb7a8ace970818ac6b4b68e8a5d63da7c9da28d`.
+- Latest successful PRoot-enabled build: workflow run 49739583003.
+- Commit: `ed23934a66318589d699d710d0397bdbf68dd83b`.
+- Artifact: `proot-android-arm64`, artifact ID 16970749971.
+- Artifact ZIP size: 17,560,355 bytes; digest: `sha256:a5cd199aa64b61daa42c8efe25b2d0ccfcf0745b80ebd2f7f879d7fcceedca03`.
 - Native PRoot and companion loader cross-compiled, ELF-checked and packaged.
-- Debug APK built and Android unit tests passed.
-- This is the latest PRoot-enabled APK artifact; physical-device execution remains unverified.
-
+- Debug APK built, Android unit tests passed, and artifact uploaded.
+- This artifact includes the foreground provisioning service and Android DNS configuration. Physical-device execution remains unverified.
 ### Latest Android CI
 
 - Android run 49739583131 — successful: current foreground provisioning service, DNS writer, installer/Home UI, debug APK, unit tests, script syntax validation and APK upload.
-- PRoot-enabled build run 49739583003 — native PRoot/loader packaging passed; APK build and test/artifact stages were still running at last check.
+- PRoot-enabled build run 49739583003 — successful: native PRoot/loader build, PRoot-enabled debug APK, unit tests and artifact upload.
 - These CI results validate compilation and tests, not execution on a physical Android device.
-
 ## Not yet implemented or qualified
 
 - Configure a permanent, checksum-pinned Debian rootfs download source if desired. Until then, the app uses verified local archive import.
