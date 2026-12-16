@@ -9,7 +9,8 @@ import java.io.File
  */
 class ProotProcessSupervisor(
     private val paths: ProotRuntimePaths,
-    private val rootfs: File
+    private val rootfs: File,
+    private val prepareRootfs: () -> Unit = {}
 ) {
     fun start(
         command: List<String>,
@@ -17,6 +18,7 @@ class ProotProcessSupervisor(
         sharedWorkspace: File? = null
     ): Process {
         check(paths.isAvailable) { "The packaged ARM64 PRoot executable or loader is missing" }
+        prepareRootfs()
         val argv = ProotCommandBuilder.build(
             prootBinary = paths.executable,
             rootfs = rootfs,
