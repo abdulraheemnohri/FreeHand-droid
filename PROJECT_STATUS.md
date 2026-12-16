@@ -128,3 +128,8 @@
 ### Android ↔ Debian file transfer
 
 The Files tab uses Android's Storage Access Framework (SAF) document picker to import a user-selected document into the current Debian directory and export a selected Debian file to a user-chosen Android destination. It does not request broad shared-storage permissions. Transfers are streamed in 64 KiB chunks and limited to 512 MiB per file. Imports are staged in the destination directory and only renamed into place after a complete successful copy. This is file transfer, not a live shared-folder mount; Android folders are not automatically visible inside Debian.
+
+
+### Persistent Linux terminal service
+
+The Terminal tab starts a non-exported Android foreground service on explicit user action. The service owns the native PTY and interactive Bash session, so navigating away from the Terminal tab does not close the shell. Its persistent notification provides a Stop action. The session is stopped explicitly from the UI or notification, or when the process/service is terminated by Android. This is not a complete VT/xterm emulator: cursor-addressed full-screen applications, mouse reporting, and full terminal resize/keyboard semantics remain pending.
