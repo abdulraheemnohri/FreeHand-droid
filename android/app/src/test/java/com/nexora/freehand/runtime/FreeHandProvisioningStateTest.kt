@@ -20,6 +20,19 @@ class FreeHandProvisioningStateTest {
     }
 
     @Test
+    fun redactsGenericUrlTokenParameters() {
+        FreeHandProvisioningState.start()
+        FreeHandProvisioningState.appendLog(
+            "OUT",
+            "server=http://127.0.0.1:43127/?token=secretUrlToken123&mode=local"
+        )
+        val log = FreeHandProvisioningState.state.value.logs.single()
+        assertTrue(log.contains("token=[REDACTED]"))
+        assertTrue(log.contains("&mode=local"))
+        assertFalse(log.contains("secretUrlToken123"))
+    }
+
+    @Test
     fun keepsOnlyTheMostRecentHundredLogLines() {
         FreeHandProvisioningState.start()
         repeat(120) { FreeHandProvisioningState.appendLog("OUT", "line-$it") }
