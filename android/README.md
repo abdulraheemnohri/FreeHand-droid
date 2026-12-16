@@ -26,7 +26,7 @@ Implemented in the feature branch:
 
 - Native Android app shell and controller screens.
 - PRoot ARM64 executable and companion loader build/package workflow.
-- Original FreeHand background server protocol, authenticated loopback health check and stop.
+- Supervised original FreeHand foreground daemon (`freehand web --daemon`) under PRoot; authenticated `web.json` discovery, health check, session adoption and busy-aware shutdown.
 - Restricted WebView displaying the original upstream FreeHand web page.
 - Verified artifact download primitives and ZIP extraction protections.
 - Pinned Debian Bookworm ARM64 rootfs build workflow.
@@ -42,7 +42,7 @@ Implemented in the feature branch:
 - Pinned uv + upstream FreeHand provisioning script, safe APK-asset copy into Debian, tested PRoot command-plan builder, and foreground provisioning service.
 - Foreground service streams redacted logs, supports cancellation, and prepares Debian DNS from Android's active network before provisioning and FreeHand server launch.
 
-CI run 49738107773 successfully produced Debian Bookworm 12.15 ARM64, passed archive metadata checks, ran the pinned source-checkout + `uv sync --locked` FreeHand provisioning smoke test under ARM64 QEMU, and passed the Android extractor against the actual archive. The Compose installer supports local tar.gz import with pinned SHA-256 verification. The FreeHand bootstrap now runs through a foreground service using rootless PRoot, with redacted logs, cancellation, and restart recognition from the install manifest. The FreeHand web launcher prepares DNS from Android's active network. Physical-device validation of the complete Debian + PRoot + FreeHand flow remains outstanding.
+CI run 49738107773 successfully produced Debian Bookworm 12.15 ARM64, passed archive metadata checks, ran the pinned source-checkout + `uv sync --locked` FreeHand provisioning smoke test under ARM64 QEMU, and passed the Android extractor against the actual archive. The Compose installer supports local tar.gz import with pinned SHA-256 verification. The FreeHand bootstrap now runs through a foreground service using rootless PRoot, with redacted logs, cancellation, and restart recognition from the install manifest. The FreeHand web launcher prepares DNS from Android's active network. Review corrected the detached `--background` invocation: Android now supervises upstream `--daemon` mode in the foreground and reads its own `web.json`. Provisioning logs redact generic URL and JSON token values. Physical-device validation of the complete Debian + PRoot + FreeHand flow remains outstanding.
 
 ## Install Debian and FreeHand
 
