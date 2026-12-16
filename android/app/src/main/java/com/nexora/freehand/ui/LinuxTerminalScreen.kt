@@ -164,7 +164,11 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
                     .onSizeChanged { size ->
                         val charWidth = with(density) { 8.dp.toPx() }.coerceAtLeast(1f)
                         val lineHeight = with(density) { 18.dp.toPx() }.coerceAtLeast(1f)
-                        service?.resize((size.width / charWidth).toInt().coerceIn(20, 240), (size.height / lineHeight).toInt().coerceIn(5, 100))
+                        val columns = (size.width / charWidth).toInt().coerceIn(20, 240)
+                        val rows = (size.height / lineHeight).toInt().coerceIn(5, 100)
+                        emulator.resize(columns, rows)
+                        screenVersion++
+                        service?.resize(columns, rows)
                     }
                     .verticalScroll(rememberScrollState()),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
