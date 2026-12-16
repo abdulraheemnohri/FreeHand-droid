@@ -1,7 +1,7 @@
 # Project Status — FreeHand Droid
 
 - Repository: abdulraheemnohri/FreeHand-droid
-- Working branch: feature/android-linux-runtime
+- Working branch: feature/android-server-foreground-service (based on main commit 88fe74118bfca9ded60de4165f3b709abcfbfbd2)
 - Product target: Android controller + Debian ARM64 userspace + rootless PRoot + unmodified upstream FreeHand.
 - Android package: com.nexora.freehand
 - Minimum Android version: 8.0 (API 26)
@@ -9,7 +9,7 @@
 
 ## Verified repository and upstream facts
 
-- This repository is a fork of microsoft/FreeHand; Android implementation changes are isolated to the feature branch. A main-branch restoration commit was used to keep the downloader source identical after a mistaken default-branch write.
+- This repository is a fork of microsoft/FreeHand; The Android integration is maintained under `android/`; the current runtime work is isolated on `feature/android-server-foreground-service`. The Android runtime merge is already present on `main`.
 - FreeHand source under `src/freehand/` remains unchanged.
 - Upstream `freehand web --background` is a detached desktop-oriented launcher: it forks a new session, prints JSON and exits. It is not suitable as the supervised guest process under PRoot.
 - The upstream hidden `freehand web --daemon` mode runs the same original daemon server in the foreground, writes authoritative private state to `~/.freehand/web.json`, listens on loopback and supports authenticated `GET /api/ping` and `POST /api/shutdown`.
@@ -26,7 +26,7 @@
 - PRoot argv builder, loader environment and unit tests.
 - Pinned Termux PRoot ARM64 NDK build workflow.
 - PRoot native executable and companion loader packaged into Android jniLibs.
-- Supervised upstream `freehand web --daemon` foreground lifecycle under PRoot; the detached `--background` mode is intentionally not used.
+- Supervised upstream `freehand web --daemon` foreground lifecycle under PRoot; the detached `--background` mode is intentionally not used.\n- Added a dedicated Android foreground service to own the PRoot tracer and FreeHand daemon beyond the Activity lifecycle, with an ongoing notification, stop action, sticky restart and busy-aware stop state. Android 14+ uses the declared `specialUse` FGS type rather than `dataSync` for the long-running server.
 - Authenticated upstream `web.json` state parsing and `/api/ping` before WebView navigation.
 - Authenticated `/api/shutdown` stop flow with upstream atomic busy-state check; healthy existing sessions can be adopted.
 - Restricted WebView loading the original FreeHand frontend.
@@ -112,3 +112,4 @@
 4. Validate Debian + PRoot + FreeHand provisioning and the WebView lifecycle on physical Android ARM64 hardware.
 5. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
 6. Keep the original FreeHand source tree unchanged; merge the Android integration only after CI passes and review the physical-device limitations.
+\n\n## Current review update — 2026-12-16\n\n- The previous `feature/android-linux-runtime` branch is no longer present; the Android runtime work was merged into `main` at `ca28a1376b8c7e1665c9636aec94892834469ead`. The latest `main` commit at review start was `88fe74118bfca9ded60de4165f3b709abcfbfbd2`, which merges upstream Microsoft `main`.\n- New isolated implementation branch: `feature/android-server-foreground-service`.\n- The foreground server service implementation is committed on this branch; Android CI validation is pending. Do not treat the implementation as device-qualified until physical ARM64 tests pass.\n- Android Terminal and Files remain informational placeholders; there is no PTY bridge or Linux file browser yet.\n- The app process/service lifecycle and OAuth browser handoff still require physical Android qualification.\n- `src/freehand/` remains out of scope and must stay byte-for-byte unchanged.\n
