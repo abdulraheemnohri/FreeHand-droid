@@ -32,6 +32,12 @@ class SafeTarGzExtractorTest {
             assertTrue(File(root, "usr/bin/bash").canExecute())
             assertTrue(File(root, "usr/bin/apt-get").isFile)
             assertTrue(File(root, "usr/bin/dpkg").isFile)
+            val tmpMode = Files.getAttribute(File(root, "tmp").toPath(), "unix:mode") as Int
+            val passwdMode = Files.getAttribute(File(root, "usr/bin/passwd").toPath(), "unix:mode") as Int
+            val chageMode = Files.getAttribute(File(root, "usr/bin/chage").toPath(), "unix:mode") as Int
+            assertEquals(Integer.parseInt("1777", 8), tmpMode and 0xFFF)
+            assertEquals(Integer.parseInt("4755", 8), passwdMode and 0xFFF)
+            assertEquals(Integer.parseInt("2755", 8), chageMode and 0xFFF)
             Files.walk(root.toPath()).use { paths ->
                 assertTrue("Expected Debian symlinks to be preserved", paths.anyMatch { Files.isSymbolicLink(it) })
             }
