@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +44,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.nexora.freehand.runtime.LinuxTerminalService
@@ -57,6 +64,9 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
     var command by remember { mutableStateOf("") }
     var sessionRunning by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val emulator = remember { VtTerminalEmulator() }
+    var screenVersion by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
 
     DisposableEffect(context) {
         val connection = object : ServiceConnection {
@@ -78,7 +88,20 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
     }
 
     LaunchedEffect(service) {
-        service?.output?.collect { output = it }
+        emulator.clear()
+        output = ""
+        screenVersion++
+        var previous = ""
+        service?.output?.collect { value ->
+            val delta = if (value.startsWith(previous)) value.substring(previous.length) else {
+                emulator.clear()
+                value
+            }
+            emulator.feed(delta)
+            previous = value
+            output = value
+            screenVersion++
+        }
     }
     LaunchedEffect(service) {
         service?.running?.collect { sessionRunning = it }
@@ -126,14 +149,23 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
             }
         }
 
+        val terminalSnapshot = remember(screenVersion) { emulator.snapshot(includeScrollback = true) }
+        val terminalText = remember(screenVersion) {
+            buildVtAnnotatedText(terminalSnapshot.lines)
+        }
         SelectionContainer {
             Text(
-                text = renderAnsiTerminalText(output),
+                text = terminalText,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
                     .padding(12.dp)
+                    .onSizeChanged { size ->
+                        val charWidth = with(density) { 8.dp.toPx() }.coerceAtLeast(1f)
+                        val lineHeight = with(density) { 18.dp.toPx() }.coerceAtLeast(1f)
+                        service?.resize((size.width / charWidth).toInt().coerceIn(20, 240), (size.height / lineHeight).toInt().coerceIn(5, 100))
+                    }
                     .verticalScroll(rememberScrollState()),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = FontFamily.Monospace,
@@ -191,8 +223,56 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
         }
 
         Text(
-            "The foreground service keeps Bash alive while navigating away. Supports ANSI SGR text colours and common terminal keys. Full-screen TUI apps, cursor-addressed rendering, mouse reporting and terminal scrollback emulation are not implemented yet. PRoot is not a security sandbox; Linux processes retain the Android app's available permissions.",
+            "VT screen buffer supports cursor movement, erase, scrolling, SGR colours, save/restore and alternate screen. Viewport size is sent to the PTY. This is a practical VT subset, not complete xterm compatibility: mouse reporting, sixel graphics, advanced keyboard protocols and every DEC private mode are not implemented. PRoot is not a security sandbox; Linux processes retain the Android app's available permissions.",
             style = MaterialTheme.typography.bodySmall
         )
     }
+}
+
+
+private fun buildVtAnnotatedText(lines: List<List<VtTerminalEmulator.Cell>>): AnnotatedString = buildAnnotatedString {
+    lines.forEachIndexed { row, cells ->
+        var activeStyle: VtTerminalEmulator.Style? = null
+        var spanStart = 0
+        cells.forEach { cell ->
+            if (cell.style != activeStyle) {
+                if (activeStyle != null && length > spanStart) pop()
+                activeStyle = cell.style
+                pushStyle(vtSpanStyle(cell.style))
+                spanStart = length
+            }
+            append(cell.char)
+        }
+        if (activeStyle != null && length > spanStart) pop()
+        if (row != lines.lastIndex) append('\n')
+    }
+}
+
+private fun vtSpanStyle(style: VtTerminalEmulator.Style): SpanStyle {
+    val foreground = style.foreground?.let(::vtColor)
+    val background = style.background?.let(::vtColor)
+    return SpanStyle(
+        color = if (style.inverse) background ?: Color.Unspecified else foreground ?: Color.Unspecified,
+        background = if (style.inverse) foreground ?: Color.Unspecified else background ?: Color.Unspecified,
+        fontWeight = if (style.bold) FontWeight.Bold else FontWeight.Normal,
+        textDecoration = if (style.underline) androidx.compose.ui.text.style.TextDecoration.Underline else null
+    )
+}
+
+private fun vtColor(value: Int): Color {
+    if (value and 0x1000000 != 0) {
+        val rgb = value and 0xffffff
+        return Color(((rgb shr 16) and 255) / 255f, ((rgb shr 8) and 255) / 255f, (rgb and 255) / 255f)
+    }
+    val palette = listOf(0x000000,0xAA0000,0x00AA00,0xAA5500,0x0000AA,0xAA00AA,0x00AAAA,0xAAAAAA,
+        0x555555,0xFF5555,0x55FF55,0xFFFF55,0x5555FF,0xFF55FF,0x55FFFF,0xFFFFFF)
+    val rgb = if (value < 16) palette[value.coerceAtLeast(0)] else if (value >= 232) {
+        val g = 8 + (value - 232).coerceIn(0,23) * 10
+        (g shl 16) or (g shl 8) or g
+    } else {
+        val n = (value - 16).coerceIn(0,215)
+        fun ch(v: Int) = if (v == 0) 0 else 55 + v * 40
+        (ch(n / 36) shl 16) or (ch((n / 6) % 6) shl 8) or ch(n % 6)
+    }
+    return Color(((rgb shr 16) and 255) / 255f, ((rgb shr 8) and 255) / 255f, (rgb and 255) / 255f)
 }
