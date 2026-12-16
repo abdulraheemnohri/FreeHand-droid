@@ -125,7 +125,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
         }
     }
 
-    fun pasteTerminal() {
+    fun pasteTerminal(bracketed: Boolean = false) {
         val clip = clipboard.primaryClip
         val text = if (clip != null && clip.itemCount > 0) runCatching { clip.getItemAt(0).coerceToText(context).toString() }.getOrNull() else null
         if (text.isNullOrEmpty()) {
@@ -133,7 +133,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
         } else if (text.length > 8192) {
             Toast.makeText(context, "Clipboard text exceeds the 8 KiB paste limit", Toast.LENGTH_LONG).show()
         } else {
-            service?.send(text)
+            service?.send(if (bracketed) "\u001b[200~" + text + "\u001b[201~" else text)
         }
     }
 
@@ -210,11 +210,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
         ) {
             TextButton(onClick = { copyTerminal() }) { Text("Copy screen") }
             TextButton(enabled = sessionRunning, onClick = { pasteTerminal() }) { Text("Paste") }
-            TextButton(enabled = sessionRunning, onClick = {
-                sendControl("\u001b[200~")
-                pasteTerminal()
-                sendControl("\u001b[201~")
-            }) { Text("Bracketed paste") }
+            TextButton(enabled = sessionRunning, onClick = { pasteTerminal(bracketed = true) }) { Text("Bracketed paste") }
         }
 
         error?.let {
