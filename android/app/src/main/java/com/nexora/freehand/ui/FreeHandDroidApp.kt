@@ -44,6 +44,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.nexora.freehand.runtime.FreeHandServerSession
+import com.nexora.freehand.runtime.install.DebianRootfsArtifact
 
 private enum class Destination(val label: String) {
     HOME("Home"), TERMINAL("Terminal"), FILES("Files"), FREEHAND("FreeHand"), SETTINGS("Settings")
@@ -52,7 +53,12 @@ private enum class Destination(val label: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FreeHandDroidApp() {
+    val appContext = LocalContext.current
+    val rootfsPath = remember(appContext) { File(appContext.filesDir, "linux/debian-arm64") }
     var selected by remember { mutableIntStateOf(0) }
+    LaunchedEffect(rootfsPath) {
+        if (!isValidDebianRootfs(rootfsPath)) selected = Destination.SETTINGS.ordinal
+    }
     var activeServerSession by remember { mutableStateOf<FreeHandServerSession?>(null) }
     val destination = Destination.entries[selected]
 
@@ -94,7 +100,7 @@ fun FreeHandDroidApp() {
             }
             Destination.SETTINGS -> DebianInstallerScreen(
                 padding = padding,
-                artifact = null
+                artifact = DebianRootfsArtifact.verifiedDownload()
             )
         }
     }
