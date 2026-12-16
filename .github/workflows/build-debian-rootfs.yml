@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   rootfs:
@@ -173,3 +173,20 @@ jobs:
             dist/rootfs-manifest.txt
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish verified Debian rootfs into repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime-assets
+          install -m 0644 dist/debian-bookworm-arm64-rootfs.tar.gz runtime-assets/debian-bookworm-arm64-rootfs.tar.gz
+          install -m 0644 dist/SHA256SUMS runtime-assets/debian-bookworm-arm64-rootfs.SHA256SUMS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runtime-assets/debian-bookworm-arm64-rootfs.tar.gz runtime-assets/debian-bookworm-arm64-rootfs.SHA256SUMS
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(runtime): publish verified Debian Bookworm ARM64 rootfs"
+            git push origin "HEAD:\${GITHUB_REF_NAME}"
+          else
+            echo "Published Debian rootfs is already up to date."
+          fi
