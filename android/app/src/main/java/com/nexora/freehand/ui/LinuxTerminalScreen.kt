@@ -1,5 +1,7 @@
 package com.nexora.freehand.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -22,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import android.widget.Toast
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -110,6 +113,30 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
         service?.error?.collect { error = it }
     }
 
+    val clipboard = remember(context) { context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager }
+
+    fun copyTerminal() {
+        val text = emulator.snapshot(includeScrollback = true).lines.joinToString("\n") { row -> row.joinToString("") { it.char.toString() } }
+        if (text.isBlank()) {
+            Toast.makeText(context, "Terminal is empty", Toast.LENGTH_SHORT).show()
+        } else {
+            clipboard.setPrimaryClip(ClipData.newPlainText("FreeHand terminal", text))
+            Toast.makeText(context, "Terminal output copied", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun pasteTerminal() {
+        val clip = clipboard.primaryClip
+        val text = if (clip != null && clip.itemCount > 0) runCatching { clip.getItemAt(0).coerceToText(context).toString() }.getOrNull() else null
+        if (text.isNullOrEmpty()) {
+            Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+        } else if (text.length > 8192) {
+            Toast.makeText(context, "Clipboard text exceeds the 8 KiB paste limit", Toast.LENGTH_LONG).show()
+        } else {
+            service?.send(text)
+        }
+    }
+
     fun sendControl(sequence: String) {
         service?.send(sequence)
     }
@@ -177,6 +204,19 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
             )
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TextButton(onClick = { copyTerminal() }) { Text("Copy screen") }
+            TextButton(enabled = sessionRunning, onClick = { pasteTerminal() }) { Text("Paste") }
+            TextButton(enabled = sessionRunning, onClick = {
+                sendControl("\u001b[200~")
+                pasteTerminal()
+                sendControl("\u001b[201~")
+            }) { Text("Bracketed paste") }
+        }
+
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
@@ -237,7 +277,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
         }
 
         Text(
-            "VT screen buffer supports cursor movement, erase, scrolling, SGR colours, save/restore and alternate screen. Viewport size is sent to the PTY. This is a practical VT subset, not complete xterm compatibility: mouse reporting, sixel graphics, advanced keyboard protocols and every DEC private mode are not implemented. PRoot is not a security sandbox; Linux processes retain the Android app's available permissions.",
+            "Long-press output to select and copy a range. Copy screen copies the rendered buffer; Paste sends clipboard text to the PTY (maximum 8 KiB). VT screen buffer supports cursor movement, erase, scrolling, SGR colours, save/restore and alternate screen. Viewport size is sent to the PTY. This is a practical VT subset, not complete xterm compatibility: mouse reporting, sixel graphics, advanced keyboard protocols and every DEC private mode are not implemented. PRoot is not a security sandbox; Linux processes retain the Android app's available permissions.",
             style = MaterialTheme.typography.bodySmall
         )
     }
