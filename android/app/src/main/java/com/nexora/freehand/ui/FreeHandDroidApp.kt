@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.nexora.freehand.runtime.FreeHandProvisioningService
+import com.nexora.freehand.runtime.ProotRuntimePaths
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.nexora.freehand.runtime.FreeHandServerSession
 
 private enum class Destination(val label: String) {
@@ -94,6 +101,18 @@ fun FreeHandDroidApp() {
 
 @Composable
 private fun HomeScreen(padding: PaddingValues, onSettings: () -> Unit) {
+    val context = LocalContext.current
+    val rootfs = remember(context) { File(context.filesDir, "linux/debian-arm64") }
+    val prootReady = remember(context) { ProotRuntimePaths.from(context).isAvailable }
+    var rootfsReady by remember(rootfs) { mutableStateOf(isValidDebianRootfs(rootfs)) }
+    var freeHandReady by remember(rootfs) { mutableStateOf(isFreeHandInstalled(rootfs)) }
+    LaunchedEffect(rootfs) {
+        val statuses = withContext(Dispatchers.IO) {
+            isValidDebianRootfs(rootfs) to isFreeHandInstalled(rootfs)
+        }
+        rootfsReady = statuses.first
+        freeHandReady = statuses.second
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(20.dp),
@@ -111,8 +130,18 @@ private fun HomeScreen(padding: PaddingValues, onSettings: () -> Unit) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.padding(18.dp)) {
                     Text("DEBIAN ARM64", style = MaterialTheme.typography.labelMedium)
-                    Text("Not installed", style = MaterialTheme.typography.headlineMedium)
-                    Text("Rootless PRoot runtime · Android 8+")
+                    Text(
+                        if (rootfsReady) "Debian Bookworm installed" else "Not installed",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    Text(
+                        when {
+                            !rootfsReady -> "Select a verified Debian archive in Settings."
+                            !prootReady -> "Debian ready · PRoot runtime unavailable"
+                            freeHandReady -> "Debian + PRoot + original FreeHand ready"
+                            else -> "Debian + PRoot ready · FreeHand not installed"
+                        }
+                    )
                     Spacer(Modifier.height(12.dp))
                     Text(
                         "No simulated shell is provided. Linux controls become available after " +
@@ -156,4 +185,20 @@ private fun InformationScreen(padding: PaddingValues, title: String, message: St
         Text(title, style = MaterialTheme.typography.headlineSmall)
         Text(message, style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+
+private fun isValidDebianRootfs(rootfs: File): Boolean =
+    rootfs.isDirectory &&
+        File(rootfs, "etc/debian_version").isFile &&
+        File(rootfs, "usr/bin/bash").isFile &&
+        File(rootfs, "usr/bin/apt-get").isFile &&
+        File(rootfs, "usr/bin/dpkg").isFile
+
+private fun isFreeHandInstalled(rootfs: File): Boolean {
+    val manifest = File(rootfs, "var/lib/freehand-droid/freehand-install-manifest.txt")
+    val launcher = File(rootfs, "usr/local/bin/freehand")
+    return manifest.isFile &&
+        manifest.readText().contains("freehand_commit=${FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT}") &&
+        launcher.isFile
 }
