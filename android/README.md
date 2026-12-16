@@ -34,8 +34,10 @@ Implemented in the feature branch:
   special-file rejection, size/entry limits, Debian root validation and atomic activation.
 - Unit tests for rootfs extraction security.
 - Debian rootfs installation coordinator with storage preflight, verified-download progress, install-state callbacks and failure/cancellation cleanup.
+- Compose installer screen with install/cancel/status controls and persisted last-visible status.
+- Cooperative cancellation checks and throttled progress reporting during archive extraction.
 
-CI has produced a Debian Bookworm 12.15 ARM64 rootfs artifact. The coordinator is not yet connected to a Compose install screen or persistent recovery. Extraction is synchronous, so cancellation during extraction and extraction progress reporting remain outstanding. The TAR type-flag fix and coordinator are awaiting CI validation. The full Debian + PRoot + FreeHand flow has not yet been validated on a physical Android device.
+CI has produced a Debian Bookworm 12.15 ARM64 rootfs artifact. The Compose installer screen is connected, but installation is intentionally disabled until a permanent checksum-pinned rootfs source is configured. Last-visible status is persisted, but durable transaction recovery after process death is not complete. The extractor now reports throttled progress and checks cancellation during extraction. Latest UI/extractor changes are awaiting CI validation. The actual Debian archive and complete Debian + PRoot + FreeHand flow have not yet been validated on a physical Android device.
 
 ## Build on Windows 10
 
