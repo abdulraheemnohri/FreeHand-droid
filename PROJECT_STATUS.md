@@ -7,53 +7,65 @@
 - Minimum Android version: 8.0 (API 26)
 - Build toolchain: JDK 17, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Gradle 8.9.
 
-## Verified repository facts
+## Verified repository and upstream facts
 
 - The repository is a fork of microsoft/FreeHand.
 - The fork's main branch remains untouched by this Android feature branch.
 - Root-level AGENTS.md says not to push unless asked; the user authorized work on this feature branch.
-- FreeHand source under src/freehand/ must remain unchanged for this Android work.
-- Upstream CLI implements `freehand web --background`: it prints one JSON line containing the authenticated URL, version, reused and stale flags.
-- Upstream daemon stores private state in `~/.freehand/web.json` (0600), listens on 127.0.0.1, authenticates with a bearer token, and supports `GET /api/ping`.
-- The upstream desktop app starts that same command and displays the returned URL; Android follows the same protocol.
-- Upstream README documents Linux/macOS support, Python 3.10+, the freehand CLI and freehand web.
+- FreeHand source under src/freehand/ remains unchanged.
+- Upstream `freehand web --background` prints one JSON line containing the authenticated URL, version, reused and stale flags.
+- The upstream daemon stores private state in `~/.freehand/web.json` (0600), listens on 127.0.0.1, authenticates with a bearer token, and supports authenticated `GET /api/ping` and `POST /api/shutdown`.
+- The upstream desktop app starts the same command and displays the returned URL; Android follows that protocol and loads the original web page.
+- Upstream install.sh uses uv to install FreeHand and its managed Python 3.12 environment. The Android PRoot environment PATH includes `/root/.local/bin` and `/root/.cargo/bin` so the uv-installed CLI can be found.
 - FreeHand does not provide a built-in command sandbox or approval prompt.
 
-## Completed
+## Completed implementation
 
 - Created feature branch feature/android-linux-runtime.
-- Added isolated Android Gradle/Compose project foundation.
-- Added initial navigation shell and a runtime detector that does not simulate Linux.
+- Added isolated Android Gradle/Compose project foundation and navigation shell.
+- Added a runtime detector that does not simulate Linux.
 - Added Android CI workflow with JDK 17, Android SDK 35, and Gradle 8.9.
 - Repaired Android SDK setup action to setup-android v4 and explicit Android 35 packages.
 - Added HTTPS redirect allowlisting, bounded downloads, SHA-256 verification and atomic artifact publication.
 - Added ZIP path traversal and decompression-size protections.
-- Added PRoot argv builder and unit tests.
-- Added pinned PRoot ARM64 build workflow and provenance documentation.
-- Implemented upstream FreeHand server address validation and launcher protocol.
-- Implemented a restricted Android WebView that displays the original upstream page.
-- Connected the FreeHand navigation screen to the launcher and WebView.
+- Added PRoot argv builder, loader environment, and unit tests.
+- Added pinned PRoot ARM64 NDK build workflow and provenance documentation.
+- Fixed PRoot unbundled-loader compile definition.
+- Added pinned talloc LGPL license text to the Android project and runtime package.
+- Fixed PRoot ELF verification to avoid pipefail/SIGPIPE.
+- Implemented upstream FreeHand server address validation.
+- Implemented the upstream `freehand web --background` launcher protocol.
+- Retain and check the PRoot host process because it traces the detached Linux daemon.
+- Authenticate `/api/ping` before opening the UI.
+- Stop through the upstream authenticated shutdown endpoint; check the upstream busy flag first and respect HTTP 409.
+- Added a restricted Android WebView that displays the original upstream web application.
+- Connected the FreeHand navigation screen to the launcher and WebView; session state survives tab navigation.
 - Added loopback-only cleartext network policy and server-address tests.
 - Added Android integration documentation.
-- No files under src/freehand/ were changed.
+- No files under `src/freehand/` were changed.
 
-## In progress / not yet verified
+## CI verification
 
-- The WebView bridge is implemented but cannot run end-to-end until Debian, PRoot and the original FreeHand CLI are installed.
-- PRoot build workflow run 49728193783 failed while linking PRoot: undefined symbols `_binary_loader_exe_start` and `_binary_loader_exe_end`. No native PRoot artifact was produced.
-- Debian ARM64 rootfs build and immutable artifact publication.
-- Linux process lifecycle qualification: upstream `--background` launches a detached daemon; verify it survives PRoot launcher exit on physical ARM64 Android. If not, use upstream `freehand web --json` foreground mode under a managed long-lived PRoot process.
-- PTY terminal, stdin/stdout/stderr streaming and cancellation.
-- Upstream FreeHand installation inside Debian.
-- Physical-device validation.
+- Android workflow run 49730083521 completed successfully on commit 2b1e7eefe4d65db113e609d4e42258d7c19f9e3f. Debug APK assembly, all unit tests, and artifact upload passed. Artifact: `freehand-droid-debug` (15,907,392 bytes; artifact ID 16967018893).
+- PRoot workflow run 49730193349 completed native ARM64 compilation, packaging, ELF architecture checks, and staging the PRoot executable/loader into Android jniLibs successfully. Its combined APK build step was still running at the last status check; do not treat the PRoot-enabled APK as verified until the workflow and unit-test steps complete.
+- Latest branch commit at the time of this update: `a6f356c383a1f77f0dc02c06aeb150975f3bcf69`. New Android and PRoot workflow runs were in progress for this commit.
+- Earlier failures were resolved incrementally:
+  - Initial PRoot linker failure: undefined embedded-loader symbols; corrected the compile definition.
+  - Packaging failure: talloc license path was not present in the standalone source archive; now packages the license from a pinned Samba source commit.
+  - ELF verification failure: `llvm-readelf | grep -q` caused a pipefail/SIGPIPE exit; validation now writes headers to files before grepping.
+  - Android test failure: replaced an unrealistically short token fixture with an upstream-shaped token.
+  - Android compile failure: removed invalid explicit imports for Compose scope `weight` members.
 
-## CI history
+## Not yet implemented or qualified
 
-- Run 49728193783 (Build Android PRoot ARM64) failed in the PRoot link step. The exact linker errors were undefined `_binary_loader_exe_start` and `_binary_loader_exe_end`; packaging and APK steps were skipped.
-- Run 49726904495 failed during Android SDK setup because setup-android v3 attempted to install the retired SDK tools package.
-- Commit cd01f26 updated setup-android to v4 and installed Android 35 packages.
-- No APK or PRoot runtime artifact has been verified or distributed.
+- Debian ARM64 rootfs build, secure tar extraction, installation UI, and immutable rootfs artifact publication.
+- Original FreeHand CLI installation inside Debian.
+- Foreground service/process lifecycle management across Android process death.
+- Physical-device validation that PRoot tracing, loopback networking, daemon idle shutdown, and authenticated stop all work on ARM64 Android.
+- Interactive PTY terminal, stdin/stdout/stderr streaming, resize, and cancellation.
+- File manager and shared-folder permission UI.
+- Physical Pixel/ARM64 device smoke tests.
 
 ## Next action
 
-Fix and rerun the pinned PRoot ARM64 build, then build and publish a verified Debian ARM64 rootfs. Connect both artifacts to the Android installer and validate the detached-server lifecycle on physical ARM64 Android hardware. Do not claim Linux is functional until device smoke tests pass.
+Finish and inspect the PRoot-enabled APK workflow and unit tests. Then implement the pinned Debian ARM64 rootfs build and secure installer, install the unmodified upstream FreeHand CLI inside Debian, and qualify the full flow on physical ARM64 Android hardware. Do not claim the Linux environment is functional until device smoke tests pass.
