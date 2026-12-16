@@ -10,12 +10,10 @@ if ! command -v apt-get >/dev/null 2>&1; then
   exit 20
 fi
 
-if ! command -v python3 >/dev/null 2>&1; then
-  export DEBIAN_FRONTEND=noninteractive
-  apt-get update
-  apt-get install -y --no-install-recommends \
-    ca-certificates git python3 python3-venv python3-pip
-fi
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y --no-install-recommends \
+  ca-certificates git python3 python3-venv python3-pip
 
 python3 - <<'PY'
 import sys
