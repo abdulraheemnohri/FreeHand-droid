@@ -219,11 +219,21 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
             }
         }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b") }) { Text("Esc") }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[A") }) { Text("↑") }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[B") }) { Text("↓") }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[D") }) { Text("←") }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[C") }) { Text("→") }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[H") }) { Text("Home") }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[F") }) { Text("End") }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(enabled = sessionRunning, onClick = { service?.interrupt() }) { Text("Ctrl+C") }
             TextButton(enabled = sessionRunning, onClick = { sendControl("\u0004") }) { Text("Ctrl+D") }
             TextButton(enabled = sessionRunning, onClick = { sendControl("\u000c") }) { Text("Ctrl+L") }
             TextButton(enabled = sessionRunning, onClick = { sendControl("\t") }) { Text("Tab") }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u007f") }) { Text("Backspace") }
         }
 
         Text(
