@@ -29,6 +29,11 @@ class FreeHandServerAddressTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonRootPath() {
+        FreeHandServerAddress.parse("http://127.0.0.1:43127/admin?token=abc_1234567890123456")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun rejectsMissingToken() {
         FreeHandServerAddress.parse("http://127.0.0.1:43127/")
     }
