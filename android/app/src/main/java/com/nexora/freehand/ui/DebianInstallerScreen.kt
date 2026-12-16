@@ -1,0 +1,100 @@
+package com.nexora.freehand.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.nexora.freehand.runtime.install.DebianRootfsInstallCoordinator
+import com.nexora.freehand.runtime.install.RootfsInstallState
+import com.nexora.freehand.runtime.install.VerifiedArtifact
+import java.io.File
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+@Composable
+fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
+    val context = LocalContext.current
+    val rootfs = remember(context) { File(context.filesDir, "linux/debian-arm64") }
+    val archive = remember(context) { File(context.cacheDir, "debian-bookworm-arm64.tar.gz") }
+    val coordinator = remember { DebianRootfsInstallCoordinator() }
+    val scope = rememberCoroutineScope()
+    val preferences = remember(context) { context.getSharedPreferences("debian_installer", android.content.Context.MODE_PRIVATE) }
+    var state by remember { mutableStateOf(if (rootfs.isDirectory) "Debian rootfs is present." else preferences.getString("last_state", "Debian ARM64 is not installed.") ?: "Debian ARM64 is not installed.") }
+    var busy by remember { mutableStateOf(false) }
+    var installJob by remember { mutableStateOf<Job?>(null) }
+
+    Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Debian ARM64 installer", style = MaterialTheme.typography.headlineSmall)
+        Text("Install a real Debian Bookworm ARM64 userspace in app-private storage. No simulated Linux environment is used.", style = MaterialTheme.typography.bodyLarge)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Installation status", style = MaterialTheme.typography.titleMedium)
+                Text(if (rootfs.isDirectory) "Installed" else if (busy) "Installing" else "Not installed", style = MaterialTheme.typography.headlineSmall)
+                Text(state, style = MaterialTheme.typography.bodyMedium)
+                Text("Destination: \${rootfs.absolutePath}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (artifact == null) {
+            Text("Installation is disabled because no permanent, checksum-pinned Debian artifact source is configured. Temporary GitHub Actions artifact links are not suitable for a shipped installer.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(enabled = !busy && artifact != null && !rootfs.exists(), onClick = {
+                val selectedArtifact = artifact ?: return@Button
+                installJob = scope.launch {
+                    busy = true
+                    try {
+                        coordinator.install(selectedArtifact, archive, rootfs, MINIMUM_FREE_BYTES) { next ->
+                            state = next.toDisplayText()
+                            preferences.edit().putString("last_state", state).apply()
+                        }
+                    } catch (failure: Exception) {
+                        state = failure.message ?: "Installation failed."
+                        preferences.edit().putString("last_state", state).apply()
+                    } finally {
+                        busy = false
+                        installJob = null
+                    }
+                }
+            }) { if (busy) CircularProgressIndicator() else Text("Install Debian") }
+            OutlinedButton(enabled = busy, onClick = { installJob?.cancel() }) { Text("Cancel") }
+        }
+        Text("The installer verifies SHA-256 before extraction, stages the root filesystem before activation, and rejects unsafe archive paths and special files. Cancellation is checked during extraction.", style = MaterialTheme.typography.bodySmall)
+        Text("PRoot is rootless userspace compatibility, not a kernel security sandbox. Do not treat it as isolation from Android app permissions.", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private fun RootfsInstallState.toDisplayText(): String = when (this) {
+    is RootfsInstallState.Preparing -> "Checking storage: \${formatBytes(availableBytes)} available; \${formatBytes(requiredBytes)} required."
+    is RootfsInstallState.Downloading -> if (totalBytes != null) "Downloading: \${formatBytes(receivedBytes)} / \${formatBytes(totalBytes)}." else "Downloading: \${formatBytes(receivedBytes)} received."
+    is RootfsInstallState.ArchiveVerified -> "Archive checksum verified (\${formatBytes(archiveBytes)})."
+    is RootfsInstallState.Extracting -> "Extracting: \${entriesProcessed} entries processed; \${formatBytes(expandedBytes)} expanded."
+    is RootfsInstallState.Installed -> "Debian rootfs installed successfully."
+    RootfsInstallState.Cancelled -> "Installation cancelled; incomplete staging data was removed."
+    is RootfsInstallState.Failed -> "Installation failed: \${reason}"
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1024L * 1024L * 1024L -> "%.2f GiB".format(bytes / (1024.0 * 1024.0 * 1024.0))
+    bytes >= 1024L * 1024L -> "%.1f MiB".format(bytes / (1024.0 * 1024.0))
+    else -> "\${bytes} bytes"
+}
+
+private const val MINIMUM_FREE_BYTES = 1024L * 1024L * 1024L
