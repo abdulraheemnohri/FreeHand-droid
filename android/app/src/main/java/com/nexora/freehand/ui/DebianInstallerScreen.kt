@@ -95,6 +95,8 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                         }
                     }
                 } catch (cancelled: CancellationException) {
+                    state = "Local archive import cancelled; partial data was removed."
+                    preferences.edit().putString("last_state", state).apply()
                     throw cancelled
                 } catch (failure: Exception) {
                     state = failure.message ?: "Local Debian installation failed."
