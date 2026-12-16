@@ -34,9 +34,7 @@ then uses uv to install FreeHand from the exact upstream Git commit. It validate
 
 The script is packaged as an app asset and syntax-checked in CI. A safe asset installer copies it into
 Debian `/tmp`, and `FreeHandProvisioningPlanBuilder` constructs a PRoot argv/environment plan that
-rejects host paths outside the selected rootfs. Unit tests cover both components. The plan is not yet
-executed by an Android process supervisor: foreground-service lifecycle, streamed logs, retry and
-user-triggered login still need to be connected.
+rejects host paths outside the selected rootfs. Unit tests cover both components. The plan is not yet executed by an Android process supervisor: foreground-service lifecycle, streamed logs, retry and user-triggered login still need to be connected. The Debian ARM64 QEMU smoke test passed in workflow run 49735059221, including the pinned uv hash check, upstream FreeHand installation and `freehand --help`.
 
 ## Security notes
 
