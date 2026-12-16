@@ -29,7 +29,7 @@ class AndroidNetworkConfigWriter(context: Context) {
             ?.let(connectivityManager::getLinkProperties)
             ?.dnsServers
             .orEmpty()
-            .mapNotNull { it.hostAddress?.takeIf(String::isNotBlank) }
+            .mapNotNull { it.hostAddress?.substringBefore('%')?.takeIf(String::isNotBlank) }
             .distinct()
 
         if (requireDns) {
