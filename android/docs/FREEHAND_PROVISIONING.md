@@ -16,7 +16,7 @@ The provisioning script is packaged at:
 - Python runtime: uv-managed Python 3.12.
 
 The script verifies the uv archive hash before installing it, installs the required Debian packages,
-then uses uv to install FreeHand from the exact upstream Git commit. It validates the CLI with
+then uses uv's `--locked` mode to install FreeHand from the exact upstream Git commit and enforce the upstream `uv.lock`. It validates the CLI with
 `freehand --help` and writes a non-secret installation manifest to
 `/var/lib/freehand-droid/freehand-install-manifest.txt`.
 
