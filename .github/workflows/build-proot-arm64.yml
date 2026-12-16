@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/build-proot-arm64.yml"
       - "android/docs/PROOT_BUILD.md"
+      - "android/app/**"
   workflow_dispatch:
 
 permissions:
@@ -128,23 +129,47 @@ jobs:
           set -euo pipefail
           PROOT_DIR="build/proot/src"
           mkdir -p dist/proot-arm64
-          install -m 0755 "$PROOT_DIR/proot" dist/proot-arm64/proot
-          install -m 0755 "$PROOT_DIR/loader/loader" dist/proot-arm64/loader
+          install -m 0755 "$PROOT_DIR/proot" dist/proot-arm64/libproot.so
+          install -m 0755 "$PROOT_DIR/loader/loader" dist/proot-arm64/libproot-loader.so
           if [ -f "$PROOT_DIR/loader/loader-m32" ]; then
             install -m 0755 "$PROOT_DIR/loader/loader-m32" dist/proot-arm64/loader32
           fi
           install -m 0644 build/proot/COPYING dist/proot-arm64/PRoot-COPYING
           install -m 0644 "build/talloc-$TALLOC_VERSION/COPYING" dist/proot-arm64/TALLOC-COPYING
-          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/proot | grep -q 'AArch64'
-          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/loader | grep -q 'AArch64'
+          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot.so | grep -q 'AArch64'
+          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot-loader.so | grep -q 'AArch64'
           printf 'termux/proot commit: %s\ntalloc version: %s\nAndroid NDK: %s\nAndroid API: %s\n' \
             "$PROOT_COMMIT" "$TALLOC_VERSION" "$NDK_VERSION" "$ANDROID_API" \
             > dist/proot-arm64/BUILD-PROVENANCE.txt
           cd dist/proot-arm64
-          sha256sum proot loader *-COPYING BUILD-PROVENANCE.txt > SHA256SUMS
+          sha256sum libproot.so libproot-loader.so *-COPYING BUILD-PROVENANCE.txt > SHA256SUMS
           cd ..
           zip -9 -r proot-arm64.zip proot-arm64
           sha256sum proot-arm64.zip > proot-arm64.zip.sha256
+
+      - name: Stage PRoot binaries as Android native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          install -m 0755 dist/proot-arm64/libproot.so android/app/src/main/jniLibs/arm64-v8a/libproot.so
+          install -m 0755 dist/proot-arm64/libproot-loader.so android/app/src/main/jniLibs/arm64-v8a/libproot-loader.so
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Android APK with PRoot ARM64 runtime
+        run: gradle -p android :app:assembleDebug
+
+      - name: Run Android unit tests
+        run: gradle -p android :app:testDebugUnitTest
 
       - name: Upload PRoot ARM64 artifact
         uses: actions/upload-artifact@v4
@@ -153,5 +178,6 @@ jobs:
           path: |
             dist/proot-arm64.zip
             dist/proot-arm64.zip.sha256
+            android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
