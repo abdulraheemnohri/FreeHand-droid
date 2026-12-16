@@ -23,6 +23,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** Process-local live status exposed to the dashboard without binding a second service client. */
+object LinuxTerminalRuntime {
+    private val mutableRunning = MutableStateFlow(false)
+    val running: StateFlow<Boolean> = mutableRunning.asStateFlow()
+
+    internal fun publish(active: Boolean) {
+        mutableRunning.value = active
+    }
+}
+
 /** Owns the interactive PTY independently of the Compose screen lifecycle. */
 class LinuxTerminalService : Service() {
     inner class LocalBinder : Binder() {
@@ -65,6 +75,7 @@ class LinuxTerminalService : Service() {
             session = started
             mutableOutput.value = ""
             mutableRunning.value = true
+            LinuxTerminalRuntime.publish(true)
             scope.launch {
                 started.output.collect { mutableOutput.value = it }
             }
@@ -82,6 +93,7 @@ class LinuxTerminalService : Service() {
         } catch (failure: Exception) {
             mutableError.value = failure.message ?: "Terminal could not start."
             mutableRunning.value = false
+            LinuxTerminalRuntime.publish(false)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
@@ -107,6 +119,7 @@ class LinuxTerminalService : Service() {
         session?.close()
         session = null
         mutableRunning.value = false
+        LinuxTerminalRuntime.publish(false)
         mutableOutput.value += "\n[terminal stopped]\n"
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -115,6 +128,7 @@ class LinuxTerminalService : Service() {
     override fun onDestroy() {
         session?.close()
         session = null
+        LinuxTerminalRuntime.publish(false)
         scope.cancel()
         super.onDestroy()
     }
