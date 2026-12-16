@@ -91,7 +91,34 @@ jobs:
           set -euo pipefail
           docker run --rm --platform linux/arm64 \
             --volume "$GITHUB_WORKSPACE/android/app/src/main/assets/bootstrap-freehand.sh:/tmp/bootstrap-freehand.sh:ro" \
-            "$DEBIAN_IMAGE" bash /tmp/bootstrap-freehand.sh
+            "$DEBIAN_IMAGE" bash -euc '
+              bash /tmp/bootstrap-freehand.sh
+              freehand web --daemon >/tmp/freehand-web.log 2>&1 &
+              server_pid=$!
+              trap '\''if [ -n "${server_pid:-}" ]; then kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; fi'\'' EXIT
+
+              origin=""
+              token=""
+              for attempt in {1..450}; do
+                if [ -s /root/.freehand/web.json ]; then
+                  read -r origin token < <(/opt/freehand-src/.venv/bin/python -c '\''import json, urllib.parse; state=json.load(open("/root/.freehand/web.json")); url=urllib.parse.urlsplit(state["url"]); print(url.scheme + "://" + url.netloc, state["token"])'\'')
+                  if [ -n "$origin" ] && curl --fail --silent --show-error --connect-timeout 1 --max-time 2 \
+                    -H "Authorization: Bearer $token" "$origin/api/ping" >/tmp/freehand-ping.json; then
+                    break
+                  fi
+                fi
+                sleep 0.1
+              done
+              test -s /tmp/freehand-ping.json
+              grep -q "\\"busy\\"[[:space:]]*:[[:space:]]*false" /tmp/freehand-ping.json
+              curl --fail --silent --show-error --max-time 5 -X POST \
+                -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+                --data "{}" "$origin/api/shutdown" >/tmp/freehand-shutdown.json
+              wait "$server_pid"
+              server_pid=""
+              test ! -e /root/.freehand/web.json
+              echo "Foreground FreeHand daemon startup, authenticated ping and shutdown passed."
+            '
 
       - name: Verify archive and manifest
         shell: bash
