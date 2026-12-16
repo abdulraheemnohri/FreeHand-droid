@@ -40,7 +40,8 @@
 - Debian installer Compose screen is connected to Settings, exposes install/cancel/status, and persists the last visible state in app preferences.
 - Installer screen validates the installed Debian marker files instead of treating any directory as a successful installation.
 - Download and extraction progress callbacks are throttled to avoid excessive UI and preference updates.
-- Automatic network download remains disabled until a permanent checksum-pinned source exists; the installer supports a user-selected local tar.gz archive and verifies its pinned SHA-256 before extraction. No temporary Actions URL is embedded.
+- First-run Debian bootstrap now uses the permanent repository path `runtime-assets/debian-bookworm-arm64-rootfs.tar.gz`; the app downloads over HTTPS from raw.githubusercontent.com, enforces a host allowlist and size limit, verifies the pinned SHA-256, and installs automatically. Existing valid rootfs installs are reused; invalid existing roots are preserved for manual recovery.
+- The Debian rootfs workflow now has a final publication step that commits the verified archive and checksum manifest to the branch after build, QEMU provisioning and Android extraction tests pass. The workflow path filter excludes runtime-assets so publication does not recursively rebuild.
 - Added a Debian ARM64 provisioning script that installs a hash-pinned uv binary and the unmodified upstream FreeHand at a pinned Git commit; validates `freehand --help` and writes a non-secret install manifest.
 - Added CI shell syntax validation. Debian ARM64 QEMU smoke test in run 49738107773 passed with the pinned uv binary, upstream Git commit, `uv sync --locked` and `freehand --help`.
 - Added safe asset copying into Debian `/tmp` and a PRoot command-plan builder for executing the packaged bootstrap script.
@@ -96,7 +97,7 @@
 - CI validates compilation and unit tests, not execution on a physical Android device.
 ## Not yet implemented or qualified
 
-- Configure a permanent, checksum-pinned Debian rootfs download source if desired. Until then, the app uses verified local archive import.
+- Complete the first permanent rootfs publication workflow run and verify the committed archive is accessible from the main-branch raw URL. Until that run finishes and the PR is merged, automatic download cannot succeed against the main-branch URL.
 - Android foreground-service ownership for the long-running FreeHand web server. The current server process is supervised by PRoot in the app process; Android may reclaim that process when the app is backgrounded, so persistence beyond the app process is not yet guaranteed.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
 - Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation. The upstream Web UI has provider settings and sign-in API routes, so basic provider setup may be possible through the original page; this still needs device testing. CLI-only login flows require the future PTY terminal.
@@ -105,9 +106,9 @@
 
 ## Next actions
 
-1. Complete the latest Android and PRoot CI runs, then publish their artifact checksums in this status file.
+1. Complete the current Android and Debian rootfs CI runs; verify the repository-published rootfs checksum and raw URL.
 2. Add an Android foreground service to own the long-running FreeHand PRoot server so it survives normal activity backgrounding, with a user-visible notification and explicit stop controls.
 3. Implement the interactive PTY terminal for Linux commands and CLI-only login flows; add scoped file manager support.
 4. Validate Debian + PRoot + FreeHand provisioning and the WebView lifecycle on physical Android ARM64 hardware.
 5. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
-6. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
+6. Keep the original FreeHand source tree unchanged; merge the Android integration only after CI passes and review the physical-device limitations.
