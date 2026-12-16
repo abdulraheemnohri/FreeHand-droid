@@ -13,8 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,7 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.nexora.freehand.runtime.AppEventLog
-import java.io.File
 
 private enum class SettingsPage { HOME, LOGS, APP }
 
@@ -144,7 +141,6 @@ private fun AppPreferencesPage(padding: PaddingValues, onBack: () -> Unit) {
     var keepAwake by remember { mutableStateOf(prefs.getBoolean("keep_awake_during_install", true)) }
     var autoDashboard by remember { mutableStateOf(prefs.getBoolean("auto_dashboard_after_setup", true)) }
     var detailedLogs by remember { mutableStateOf(prefs.getBoolean("detailed_diagnostics", true)) }
-    var confirmStop by remember { mutableStateOf(prefs.getBoolean("confirm_service_stop", true)) }
     Column(
         Modifier.fillMaxSize().padding(padding).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -159,9 +155,6 @@ private fun AppPreferencesPage(padding: PaddingValues, onBack: () -> Unit) {
         }
         PreferenceRow("Detailed diagnostics", "Record installation milestones and non-sensitive errors.", detailedLogs) {
             detailedLogs = it; prefs.edit().putBoolean("detailed_diagnostics", it).apply()
-        }
-        PreferenceRow("Confirm before stopping services", "Reduce accidental interruption of Linux and FreeHand sessions.", confirmStop) {
-            confirmStop = it; prefs.edit().putBoolean("confirm_service_stop", it).apply()
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
