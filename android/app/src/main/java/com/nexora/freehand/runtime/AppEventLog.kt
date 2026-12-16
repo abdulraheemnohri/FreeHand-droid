@@ -18,7 +18,7 @@ object AppEventLog {
         val file = File(context.filesDir, FILE_NAME)
         file.parentFile?.mkdirs()
         if (file.exists() && file.length() > MAX_BYTES) {
-            val tail = file.readBytes().takeLast(KEEP_BYTES.toInt())
+            val tail = file.readBytes().takeLast(KEEP_BYTES.toInt()).toByteArray()
             file.writeBytes(tail)
         }
         val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
