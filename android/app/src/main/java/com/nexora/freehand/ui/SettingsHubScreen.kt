@@ -1,5 +1,9 @@
 package com.nexora.freehand.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -100,20 +105,38 @@ private fun PageHeader(title: String, onBack: () -> Unit) {
 private fun LogsPage(padding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
     var contents by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { contents = AppEventLog.read(context) }
-    val lines = contents.lineSequence().filter { it.isNotBlank() }.toList().asReversed()
+    val allLines = contents.lineSequence().filter { it.isNotBlank() }.toList().asReversed()
+    val lines = allLines.filter { it.contains(query, ignoreCase = true) }
+    val clipboard = remember(context) { context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager }
+    fun copyText(text: String, label: String) {
+        if (text.isBlank()) return
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        Toast.makeText(context, label + " copied", Toast.LENGTH_SHORT).show()
+    }
     Column(
         Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         PageHeader("Logs & diagnostics", onBack)
         Text("Recent app and installation events. Sensitive credentials and command arguments are not intentionally recorded.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search logs") })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { contents = AppEventLog.read(context) }) { Text("Refresh") }
-            OutlinedButton(onClick = { AppEventLog.clear(context); contents = "" }) {
-                Icon(Icons.Default.CleaningServices, contentDescription = null)
-                Text(" Clear logs")
-            }
+            OutlinedButton(onClick = { copyText(contents, "Diagnostic logs") }, enabled = contents.isNotBlank()) { Text("Copy all") }
+            OutlinedButton(onClick = {
+                if (contents.isNotBlank()) {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "FreeHand Droid diagnostics")
+                        .putExtra(Intent.EXTRA_TEXT, contents)
+                    context.startActivity(Intent.createChooser(send, "Share diagnostic logs"))
+                }
+            }, enabled = contents.isNotBlank()) { Text("Share") }
+        }
+        OutlinedButton(onClick = { AppEventLog.clear(context); contents = "" }) {
+            Icon(Icons.Default.CleaningServices, contentDescription = null)
+            Text(" Clear logs")
         }
         if (lines.isEmpty()) {
             Card(Modifier.fillMaxWidth()) {
@@ -126,7 +149,8 @@ private fun LogsPage(padding: PaddingValues, onBack: () -> Unit) {
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(lines) { line ->
-                    Text(line, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                    Text(line, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = { copyText(line, "Log entry") }) { Text("Copy entry") }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
