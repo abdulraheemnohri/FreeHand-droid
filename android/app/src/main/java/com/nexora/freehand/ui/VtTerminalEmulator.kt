@@ -37,6 +37,8 @@ internal class VtTerminalEmulator(
     private val sequence = StringBuilder()
     private var privateMode = false
     private var wrapPending = false
+    private var scrollTop = 0
+    private var scrollBottom = rows - 1
 
     @Synchronized fun feed(text: String) {
         text.forEach { ch ->
@@ -63,6 +65,8 @@ internal class VtTerminalEmulator(
         rows = r
         row = row.coerceIn(0, rows - 1)
         column = column.coerceIn(0, columns - 1)
+        scrollTop = 0
+        scrollBottom = rows - 1
         wrapPending = false
     }
 
@@ -140,6 +144,13 @@ internal class VtTerminalEmulator(
             '@' -> insertChars(arg(0))
             'L' -> repeat(arg(0).coerceAtMost(rows)) { insertLine() }
             'M' -> repeat(arg(0).coerceAtMost(rows)) { deleteLine() }
+            'S' -> repeat(arg(0).coerceAtMost(rows)) { scrollUp() }
+            'T' -> repeat(arg(0).coerceAtMost(rows)) { scrollDown() }
+            'r' -> {
+                scrollTop = (arg(0) - 1).coerceIn(0, rows - 1)
+                scrollBottom = ((p.getOrNull(1) ?: 0).let { if (it == 0) rows else it } - 1).coerceIn(scrollTop, rows - 1)
+                row = 0; column = 0
+            }
             'h', 'l' -> if (privateMode && 1049 in p) {
                 if (final == 'h') enterAlternate() else leaveAlternate()
             }
@@ -154,19 +165,19 @@ internal class VtTerminalEmulator(
 
     private fun lineFeed() {
         wrapPending = false
-        if (row == rows - 1) {
-            val removed = screen.removeAt(0)
-            if (alternate == null) {
+        if (row == scrollBottom) {
+            if (scrollTop == 0 && scrollBottom == rows - 1 && alternate == null) {
+                val removed = screen.removeAt(scrollTop)
                 scrollback.addLast(removed.toList())
                 while (scrollback.size > scrollbackLimit) scrollback.removeFirst()
-            }
-            screen.add(createLine(columns))
-        } else row++
+                screen.add(scrollBottom, createLine(columns))
+            } else scrollUp()
+        } else if (row < rows - 1) row++
     }
 
     private fun reverseIndex() {
-        if (row == 0) { screen.removeAt(rows - 1); screen.add(0, createLine(columns)) }
-        else row--
+        if (row == scrollTop) scrollDown()
+        else if (row > 0) row--
     }
 
     private fun eraseDisplay(mode: Int) {
@@ -235,13 +246,27 @@ internal class VtTerminalEmulator(
     }
 
     private fun insertLine() {
-        screen.removeAt(rows - 1)
+        if (row !in scrollTop..scrollBottom) return
+        screen.removeAt(scrollBottom)
         screen.add(row, createLine(columns))
     }
 
     private fun deleteLine() {
+        if (row !in scrollTop..scrollBottom) return
         screen.removeAt(row)
-        screen.add(createLine(columns))
+        screen.add(scrollBottom, createLine(columns))
+    }
+
+    private fun scrollUp() {
+        if (scrollTop !in 0 until rows || scrollBottom !in scrollTop until rows) return
+        screen.removeAt(scrollTop)
+        screen.add(scrollBottom, createLine(columns))
+    }
+
+    private fun scrollDown() {
+        if (scrollTop !in 0 until rows || scrollBottom !in scrollTop until rows) return
+        screen.removeAt(scrollBottom)
+        screen.add(scrollTop, createLine(columns))
     }
 
     private fun enterAlternate() {
@@ -266,6 +291,7 @@ internal class VtTerminalEmulator(
         scrollback.clear()
         row = 0; column = 0; style = Style()
         alternate = null; wrapPending = false
+        scrollTop = 0; scrollBottom = rows - 1
     }
 
     private fun putAt(y: Int, x: Int, cell: Cell) { screen[y][x] = cell }
