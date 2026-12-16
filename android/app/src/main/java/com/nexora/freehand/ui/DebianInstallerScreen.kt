@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,10 @@ import com.nexora.freehand.runtime.install.DebianRootfsRecovery
 import com.nexora.freehand.runtime.install.RootfsRecoveryStatus
 import com.nexora.freehand.runtime.install.RootfsInstallState
 import com.nexora.freehand.runtime.install.VerifiedArtifact
+import com.nexora.freehand.runtime.FreeHandProvisioningPhase
+import com.nexora.freehand.runtime.FreeHandProvisioningService
+import com.nexora.freehand.runtime.FreeHandProvisioningState
+import com.nexora.freehand.runtime.ProotRuntimePaths
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -202,6 +207,47 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                 }
             ) { Text("Open Debian build workflow") }
         }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Original FreeHand provisioning", style = MaterialTheme.typography.titleMedium)
+                Text(provisioningState.message, style = MaterialTheme.typography.bodyMedium)
+                if (provisioningState.phase == FreeHandProvisioningPhase.RUNNING) {
+                    OutlinedButton(
+                        onClick = {
+                            context.startService(
+                                Intent(context, FreeHandProvisioningService::class.java)
+                                    .setAction(FreeHandProvisioningService.ACTION_CANCEL)
+                            )
+                        }
+                    ) { Text("Cancel FreeHand setup") }
+                } else if (
+                    rootfsValid &&
+                    prootAvailable &&
+                    provisioningState.phase != FreeHandProvisioningPhase.SUCCEEDED
+                ) {
+                    Button(
+                        onClick = {
+                            context.startForegroundService(
+                                Intent(context, FreeHandProvisioningService::class.java)
+                                    .setAction(FreeHandProvisioningService.ACTION_START)
+                            )
+                        }
+                    ) { Text("Install original FreeHand") }
+                } else if (rootfsValid && !prootAvailable) {
+                    Text(
+                        "Verified ARM64 PRoot runtime is not available yet.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                if (provisioningState.logs.isNotEmpty()) {
+                    Text("Recent provisioning output", style = MaterialTheme.typography.labelLarge)
+                    provisioningState.logs.takeLast(8).forEach { line ->
+                        Text(line, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
         Text("The installer verifies SHA-256 before extraction, stages the root filesystem before activation, and rejects unsafe archive paths and special files. Cancellation is checked during extraction.", style = MaterialTheme.typography.bodySmall)
         Text("PRoot is rootless userspace compatibility, not a kernel security sandbox. Do not treat it as isolation from Android app permissions.", style = MaterialTheme.typography.bodySmall)
     }
@@ -235,3 +281,12 @@ private fun isValidDebianRootfs(rootfs: File): Boolean =
 
 private const val ROOTFS_WORKFLOW_URL =
     "https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml"
+
+
+private fun isFreeHandInstalled(rootfs: File): Boolean {
+    val manifest = File(rootfs, "var/lib/freehand-droid/freehand-install-manifest.txt")
+    val launcher = File(rootfs, "usr/local/bin/freehand")
+    return manifest.isFile &&
+        manifest.readText().contains("freehand_commit=09a136c062cfeeb550eeffc3d58883e01315a882") &&
+        launcher.isFile
+}
