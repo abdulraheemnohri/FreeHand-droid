@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Reports verified runtime state only. It deliberately does not emulate Linux.
- * The PRoot launcher and Debian installer are separate, independently verifiable components.
+ * PRoot and its loader are expected in Android's extracted native-library directory.
  */
 class LinuxRuntimeController(context: Context) {
     private val appContext = context.applicationContext
@@ -26,7 +26,7 @@ class LinuxRuntimeController(context: Context) {
             RuntimeResult.RuntimeMissing
         } else {
             RuntimeResult.Failed(
-                "A verified PRoot launcher is not bundled yet; refusing to report a false Linux start."
+                "The Linux process supervisor and PTY bridge are not connected yet."
             )
         }
     }
@@ -34,14 +34,17 @@ class LinuxRuntimeController(context: Context) {
     private fun inspect(): LinuxRuntimeInfo {
         val rootfs = File(appContext.filesDir, "linux/debian-arm64")
         val marker = File(rootfs, "etc/debian_version")
-        return if (marker.isFile) {
-            LinuxRuntimeInfo(
-                status = RuntimeStatus.STOPPED,
-                rootfsPath = rootfs.absolutePath,
-                detail = "Debian root filesystem detected. Runtime launcher verification is pending."
-            )
-        } else {
-            LinuxRuntimeInfo()
-        }
+        if (!marker.isFile) return LinuxRuntimeInfo()
+
+        val paths = ProotRuntimePaths.from(appContext)
+        return LinuxRuntimeInfo(
+            status = RuntimeStatus.STOPPED,
+            rootfsPath = rootfs.absolutePath,
+            detail = if (paths.isAvailable) {
+                "Debian and the packaged PRoot executable/loader are present. Process startup is not enabled yet."
+            } else {
+                "Debian root filesystem detected. This APK does not contain the ARM64 PRoot runtime."
+            }
+        )
     }
 }
