@@ -46,8 +46,8 @@ CI run 49738107773 successfully produced Debian Bookworm 12.15 ARM64, passed arc
 
 ## Install Debian and FreeHand
 
-1. Install the PRoot-enabled Android APK from the successful `Build Android PRoot ARM64` workflow artifact.
-2. Open the [Debian rootfs workflow](https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml) and download the `debian-bookworm-arm64-rootfs` artifact ZIP.
+1. Install the PRoot-enabled Android APK from [successful build run 49739583003](https://github.com/abdulraheemnohri/FreeHand-droid/actions/runs/49739583003) (`proot-android-arm64` artifact).
+2. Download the `debian-bookworm-arm64-rootfs` artifact ZIP from [successful rootfs run 49738107773](https://github.com/abdulraheemnohri/FreeHand-droid/actions/runs/49738107773), or open the [Debian rootfs workflow](https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml) to run it again.
 3. Extract the ZIP on the device and select `debian-bookworm-arm64-rootfs.tar.gz` from Settings → Debian ARM64 installer.
 4. The app verifies the pinned SHA-256, safely extracts Debian, and validates the rootfs before activation.
 5. In the same Settings screen, select **Install original FreeHand**. Keep Wi-Fi or mobile data connected while the foreground provisioning service installs Debian prerequisites, managed Python and the pinned upstream FreeHand source.
