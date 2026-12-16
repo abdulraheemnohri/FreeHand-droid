@@ -35,8 +35,17 @@ It exposes the resulting CLI through a small `/usr/local/bin/freehand` launcher,
 
 The script is packaged as an app asset and syntax-checked in CI. A safe asset installer copies it into
 Debian `/tmp`, and `FreeHandProvisioningPlanBuilder` constructs a PRoot argv/environment plan that
-rejects host paths outside the selected rootfs. Unit tests cover both components. The plan is not yet executed by an Android process supervisor: foreground-service lifecycle, streamed logs, retry and user-triggered login still need to be connected. The initial Debian ARM64 QEMU smoke test passed in workflow run 49735059221 using the first uv tool-install method. The current source-checkout + `uv sync --locked` implementation also passed its Debian ARM64 QEMU smoke-test step in run 49737771426; the full rootfs workflow is still running its actual-archive extractor tests.
+rejects host paths outside the selected rootfs. `FreeHandProvisioningService` executes the plan as an
+Android foreground data-sync service, streams bounded redacted logs into Settings, supports
+cancellation, and restores successful status from the guest install manifest after app restart.
+`AndroidNetworkConfigWriter` writes Debian DNS, hosts and hostname files from Android's active
+network before provisioning and before launching the original FreeHand server.
 
+CI run 49738107773 passed the current Debian ARM64 QEMU smoke test using the pinned uv binary,
+upstream source commit and `uv sync --locked`; the CLI `freehand --help` check succeeded. The same
+run passed the Android extractor against the actual Debian archive and verified its ownership and
+special permission metadata. Execution through PRoot on a physical Android device remains
+outstanding.
 ## Security notes
 
 PRoot provides userspace compatibility, not a kernel security boundary. FreeHand has no built-in
