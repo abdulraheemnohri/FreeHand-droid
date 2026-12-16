@@ -168,6 +168,32 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
         }
     }
 
+    // Once Debian is verified and the packaged PRoot runtime is available, install the
+    // pinned upstream FreeHand CLI automatically. A cancelled/failed attempt is not looped;
+    // the user can explicitly retry from this screen.
+    LaunchedEffect(rootfsValid, prootAvailable, provisioningState.phase) {
+        if (!rootfsValid || !prootAvailable) return@LaunchedEffect
+        if (provisioningState.phase != FreeHandProvisioningPhase.IDLE) return@LaunchedEffect
+
+        val alreadyInstalled = withContext(Dispatchers.IO) {
+            FreeHandInstallVerifier.isInstalled(
+                rootfs,
+                FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT
+            )
+        }
+        if (alreadyInstalled) {
+            FreeHandProvisioningState.finish(
+                FreeHandProvisioningPhase.SUCCEEDED,
+                "Original FreeHand is already installed and verified."
+            )
+        } else {
+            context.startForegroundService(
+                Intent(context, FreeHandProvisioningService::class.java)
+                    .setAction(FreeHandProvisioningService.ACTION_START)
+            )
+        }
+    }
+
     Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Debian ARM64 installer", style = MaterialTheme.typography.headlineSmall)
         Text("Install a real Debian Bookworm ARM64 userspace in app-private storage. No simulated Linux environment is used.", style = MaterialTheme.typography.bodyLarge)
@@ -251,32 +277,58 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Original FreeHand provisioning", style = MaterialTheme.typography.titleMedium)
                 Text(provisioningState.message, style = MaterialTheme.typography.bodyMedium)
-                if (provisioningState.phase == FreeHandProvisioningPhase.RUNNING) {
-                    OutlinedButton(
-                        onClick = {
-                            context.startService(
-                                Intent(context, FreeHandProvisioningService::class.java)
-                                    .setAction(FreeHandProvisioningService.ACTION_CANCEL)
-                            )
+                when {
+                    provisioningState.phase == FreeHandProvisioningPhase.RUNNING -> {
+                        Text(
+                            "Downloading and installing the pinned Microsoft FreeHand CLI automatically…",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                context.startService(
+                                    Intent(context, FreeHandProvisioningService::class.java)
+                                        .setAction(FreeHandProvisioningService.ACTION_CANCEL)
+                                )
+                            }
+                        ) { Text("Cancel FreeHand setup") }
+                    }
+                    provisioningState.phase == FreeHandProvisioningPhase.SUCCEEDED -> {
+                        Text(
+                            "Original FreeHand is installed and verified. Open the FreeHand tab to launch it.",
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    rootfsValid && !prootAvailable -> {
+                        Text(
+                            "Verified ARM64 PRoot runtime is not available yet.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    rootfsValid -> {
+                        Text(
+                            if (provisioningState.phase == FreeHandProvisioningPhase.FAILED)
+                                "Automatic installation failed. Review the output and retry."
+                            else
+                                "Debian is ready. FreeHand will install automatically.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (provisioningState.phase == FreeHandProvisioningPhase.FAILED ||
+                            provisioningState.phase == FreeHandProvisioningPhase.CANCELLED
+                        ) {
+                            Button(
+                                onClick = {
+                                    context.startForegroundService(
+                                        Intent(context, FreeHandProvisioningService::class.java)
+                                            .setAction(FreeHandProvisioningService.ACTION_START)
+                                    )
+                                }
+                            ) { Text("Retry FreeHand installation") }
                         }
-                    ) { Text("Cancel FreeHand setup") }
-                } else if (
-                    rootfsValid &&
-                    prootAvailable &&
-                    provisioningState.phase != FreeHandProvisioningPhase.SUCCEEDED
-                ) {
-                    Button(
-                        onClick = {
-                            context.startForegroundService(
-                                Intent(context, FreeHandProvisioningService::class.java)
-                                    .setAction(FreeHandProvisioningService.ACTION_START)
-                            )
-                        }
-                    ) { Text("Install original FreeHand") }
-                } else if (rootfsValid && !prootAvailable) {
-                    Text(
-                        "Verified ARM64 PRoot runtime is not available yet.",
-                        color = MaterialTheme.colorScheme.error,
+                    }
+                    else -> Text(
+                        "FreeHand installation will start automatically after Debian is installed.",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
