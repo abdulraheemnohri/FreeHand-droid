@@ -172,6 +172,7 @@ class FreeHandProvisioningService : Service() {
         process.destroy()
         if (!process.waitFor(1_500, java.util.concurrent.TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
+            process.waitFor(1_500, java.util.concurrent.TimeUnit.MILLISECONDS)
         }
     }
 
