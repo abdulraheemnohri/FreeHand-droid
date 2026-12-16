@@ -61,7 +61,7 @@ The rootfs artifact is retained by GitHub Actions for 30 days. The current pinne
 2. Open this `android/` folder as a project.
 3. Install Android SDK Platform 35 and Android SDK Build-Tools.
 4. Run the Gradle `assembleDebug` task.
-5. For the PRoot-enabled APK, use the GitHub Actions artifact from the PRoot ARM64 workflow.
+5. For the PRoot-enabled APK, download the artifact from the [Build Android PRoot ARM64 workflow](https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-proot-arm64.yml).
 
 ## Runtime build artifacts
 
