@@ -6,6 +6,11 @@ import java.io.File
  * Builds a real PRoot invocation. Callers must verify the binary and root filesystem before launch.
  */
 object ProotCommandBuilder {
+    fun loaderEnvironment(loader: File): Map<String, String> {
+        require(loader.isFile && loader.canRead()) { "Verified PRoot loader is not installed" }
+        return mapOf("PROOT_LOADER" to loader.absolutePath)
+    }
+
     fun build(
         prootBinary: File,
         rootfs: File,
