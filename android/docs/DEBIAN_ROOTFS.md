@@ -18,15 +18,13 @@ sha256:c59f6dfd26567827bcebbcfcf10ee0c255d63f93153b1f27256309d2c4db8de5
 This is a minimal Debian Bookworm userspace, not a VM, kernel, or simulated shell. The CI workflow
 pulls the pinned ARM64 image, exports its filesystem without running its ARM64 entrypoint, verifies
 that Debian metadata, Bash, APT and dpkg are present, then publishes a gzip-compressed tar archive
-and SHA-256 manifest. The artifact is an initial rootfs base; the FreeHand Python runtime and
-additional tools are installed as a separate, explicit provisioning phase.
+and SHA-256 manifest. The artifact is an initial rootfs base; the FreeHand Python runtime and additional tools are installed as a separate, explicit provisioning phase using the pinned script documented in `FREEHAND_PROVISIONING.md`.
 
 ## Build and retrieve
 
 Run **Actions → Build Debian ARM64 rootfs → Run workflow** on
 `feature/android-linux-runtime`. Successful runs upload `debian-bookworm-arm64-rootfs` for
-30 days. The archive and manifest must be treated as a matched pair. The Android installer must
-verify SHA-256 before extracting any bytes.
+30 days. The archive and manifest must be treated as a matched pair. The Android installer must verify SHA-256 before extracting any bytes. If no permanent download source is configured, the user can download the Actions artifact, extract the ZIP, choose the `.tar.gz` file in the app, and let the app verify the pinned archive hash before installation.
 
 ## Extraction security requirements
 
@@ -49,10 +47,7 @@ and decompression bombs.
 
 ## Runtime provisioning
 
-The base image is intentionally minimal. The next provisioning step will install only the packages
-needed for the Android profile (at minimum Python 3, certificates, curl, git and the supported
-FreeHand prerequisites) using Debian APT inside the rootless environment. Do not claim FreeHand is
-installed until its upstream installer has completed and the CLI has been smoke-tested under PRoot.
+The base image is intentionally minimal. The pinned provisioning script installs certificates, curl, git and other required packages using Debian APT, downloads a hash-pinned uv ARM64 binary, installs managed Python 3.12, and installs the unmodified Microsoft FreeHand source at a pinned Git commit. A Debian ARM64 QEMU smoke test completed successfully; the same script still needs to be executed through PRoot on a physical Android device.
 
 ## Provenance
 
