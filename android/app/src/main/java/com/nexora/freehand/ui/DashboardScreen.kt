@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.nexora.freehand.runtime.*
@@ -86,16 +87,16 @@ fun DashboardScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(padding),
+        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF070B14), Color(0xFF0B1726), Color(0xFF080D18)))).padding(padding),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("FREEHAND DROID", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Text("Workspace", style = MaterialTheme.typography.headlineLarge)
-                    Text("Debian · PRoot · Original FreeHand", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("F R E E H A N D   /   D R O I D", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text("Command Center", style = MaterialTheme.typography.headlineLarge)
+                    Text("LOCAL LINUX ENVIRONMENT  •  ARM64", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (refreshing) CircularProgressIndicator()
                 else TextButton(onClick = {
@@ -107,15 +108,15 @@ fun DashboardScreen(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)) {
                 Column(
                     Modifier.fillMaxWidth().background(
-                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = .26f), MaterialTheme.colorScheme.tertiary.copy(alpha = .14f), MaterialTheme.colorScheme.surface))
+                        Brush.linearGradient(listOf(Color(0xFF123D52), Color(0xFF25234A), Color(0xFF101B2B)))
                     ).padding(22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("SYSTEM STATUS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Text(if (ready) "Workspace ready" else "Setup required", style = MaterialTheme.typography.headlineMedium)
+                    Text("01  /  SYSTEM OVERVIEW", style = MaterialTheme.typography.labelLarge, color = Color(0xFF78E7FF))
+                    Text(if (ready) "All systems ready" else "Initialization required", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFF0F7FF))
                     Text(
                         when {
                             !rootfsReady -> "Debian Bookworm ARM64 is missing or incomplete."
@@ -130,7 +131,7 @@ fun DashboardScreen(
                         StatusPill("PRoot", prootReady)
                         StatusPill("FreeHand", freeHandReady)
                     }
-                    Button(onClick = onFreeHand, modifier = Modifier.fillMaxWidth(), enabled = ready) { Text("Open FreeHand workspace") }
+                    Button(onClick = onFreeHand, modifier = Modifier.fillMaxWidth(), enabled = ready, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF78E7FF), contentColor = Color(0xFF002B35))) { Text("Launch workspace") }
                     if (!ready) OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Open installer and recovery") }
                 }
             }
@@ -172,7 +173,7 @@ fun DashboardScreen(
             }
         }
         item {
-            Text("LIVE DEVICE STATUS", style = MaterialTheme.typography.titleMedium)
+            Text("02  /  LIVE TELEMETRY", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetricCard("Memory used", device.memoryUsedMb.toString() + " / " + device.memoryTotalMb + " MB", Modifier.weight(1f))
                 MetricCard("Storage free", device.storageFreeMb.toString() + " MB", Modifier.weight(1f))
@@ -187,7 +188,7 @@ fun DashboardScreen(
             }
         }
         item {
-            Text("QUICK ACCESS", style = MaterialTheme.typography.titleMedium)
+            Text("03  /  QUICK MODULES", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickAction("Terminal", Icons.Default.Terminal, onTerminal, Modifier.weight(1f))
                 QuickAction("Files", Icons.Default.Folder, onFiles, Modifier.weight(1f))
@@ -200,7 +201,7 @@ fun DashboardScreen(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Runtime details", style = MaterialTheme.typography.titleMedium)
+                    Text("Runtime architecture", style = MaterialTheme.typography.titleMedium)
                     RuntimeValue("Architecture", "Android · ARM64")
                     RuntimeValue("Linux distribution", "Debian Bookworm")
                     RuntimeValue("Execution", "Rootless PRoot")
