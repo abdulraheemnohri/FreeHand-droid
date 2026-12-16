@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -110,6 +112,13 @@ private fun LogsPage(padding: PaddingValues, onBack: () -> Unit) {
     val allLines = contents.lineSequence().filter { it.isNotBlank() }.toList().asReversed()
     val lines = allLines.filter { it.contains(query, ignoreCase = true) }
     val clipboard = remember(context) { context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager }
+    val saveLogLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(contents.toByteArray(Charsets.UTF_8)) } }
+                .onSuccess { Toast.makeText(context, "Log file saved", Toast.LENGTH_SHORT).show() }
+                .onFailure { Toast.makeText(context, "Could not save log: " + (it.message ?: "unknown error"), Toast.LENGTH_LONG).show() }
+        }
+    }
     fun copyText(text: String, label: String) {
         if (text.isBlank()) return
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
@@ -134,6 +143,7 @@ private fun LogsPage(padding: PaddingValues, onBack: () -> Unit) {
                 }
             }, enabled = contents.isNotBlank()) { Text("Share") }
         }
+        OutlinedButton(onClick = { saveLogLauncher.launch("freehand-droid-logs.txt") }, enabled = contents.isNotBlank()) { Text("Save .txt") }
         OutlinedButton(onClick = { AppEventLog.clear(context); contents = "" }) {
             Icon(Icons.Default.CleaningServices, contentDescription = null)
             Text(" Clear logs")
