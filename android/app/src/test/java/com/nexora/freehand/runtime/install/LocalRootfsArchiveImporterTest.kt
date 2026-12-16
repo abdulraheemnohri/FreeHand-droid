@@ -61,11 +61,12 @@ class LocalRootfsArchiveImporterTest {
         val parent = Files.createTempDirectory("rootfs-local-import-cancel").toFile()
         try {
             val destination = File(parent, "rootfs.tar.gz")
+            val bytes = ByteArray(4096) { 1 }
             try {
                 LocalRootfsArchiveImporter().copyAndVerify(
-                    ByteArrayInputStream(ByteArray(4096) { 1 }),
+                    ByteArrayInputStream(bytes),
                     destination,
-                    "0".repeat(64),
+                    sha256(bytes),
                     onProgress = { throw CancellationException("test cancellation") }
                 )
                 throw AssertionError("Expected cancellation")
