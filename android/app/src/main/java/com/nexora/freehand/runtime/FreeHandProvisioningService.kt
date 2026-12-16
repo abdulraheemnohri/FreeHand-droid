@@ -71,7 +71,18 @@ class FreeHandProvisioningService : Service() {
 
     override fun onDestroy() {
         cancelRequested.set(true)
-        activeProcess?.let(::terminate)
+        activeProcess?.let { process ->
+            process.destroy()
+            Thread({
+                if (!process.waitFor(1_500, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    process.destroyForcibly()
+                    process.waitFor(1_500, java.util.concurrent.TimeUnit.MILLISECONDS)
+                }
+            }, "freehand-provisioning-cleanup").apply {
+                isDaemon = true
+                start()
+            }
+        }
         serviceScope.cancel()
         super.onDestroy()
     }
