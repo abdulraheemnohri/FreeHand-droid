@@ -49,12 +49,33 @@ esac
 
 export PATH="/root/.local/bin:/root/.cargo/bin:/usr/local/bin:$PATH"
 export UV_NO_PROGRESS=1
-uv tool install --upgrade --locked --python 3.12 "$FREEHAND_SPEC"
 
-bin_dir="$(uv tool dir --bin)"
-freehand_bin="$bin_dir/freehand"
+readonly FREEHAND_DIR="/opt/freehand-src"
+if [[ -e "$FREEHAND_DIR" && ! -d "$FREEHAND_DIR/.git" ]]; then
+    fail "$FREEHAND_DIR exists but is not an upstream Git checkout."
+fi
+if [[ ! -d "$FREEHAND_DIR/.git" ]]; then
+    git clone --filter=blob:none --no-checkout \
+        https://github.com/microsoft/FreeHand.git "$FREEHAND_DIR"
+fi
+git -C "$FREEHAND_DIR" fetch --depth=1 origin "$FREEHAND_COMMIT"
+git -C "$FREEHAND_DIR" checkout --force --detach "$FREEHAND_COMMIT"
+[[ "$(git -C "$FREEHAND_DIR" rev-parse HEAD)" == "$FREEHAND_COMMIT" ]] \
+    || fail "FreeHand checkout does not match the pinned commit."
+
+(
+    cd "$FREEHAND_DIR"
+    uv sync --locked --no-dev --managed-python --python 3.12
+)
+
+freehand_bin="$FREEHAND_DIR/.venv/bin/freehand"
 [[ -x "$freehand_bin" ]] || fail "FreeHand CLI was not installed at $freehand_bin."
-"$freehand_bin" --help >/dev/null
+cat > /usr/local/bin/freehand <<'EOF'
+#!/usr/bin/env bash
+exec /opt/freehand-src/.venv/bin/freehand "$@"
+EOF
+chmod 0755 /usr/local/bin/freehand
+freehand --help >/dev/null
 
 install -d -m 0755 /var/lib/freehand-droid
 {
@@ -63,6 +84,7 @@ install -d -m 0755 /var/lib/freehand-droid
     printf 'uv_version=%s\n' "$UV_VERSION"
     printf 'freehand_repository=https://github.com/microsoft/FreeHand\n'
     printf 'freehand_commit=%s\n' "$FREEHAND_COMMIT"
+    printf 'dependency_lock=uv.lock (uv sync --locked)\n'
     printf 'installed_at_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     printf 'freehand_bin=%s\n' "$freehand_bin"
 } > /var/lib/freehand-droid/freehand-install-manifest.txt
