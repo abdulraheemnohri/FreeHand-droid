@@ -1,5 +1,10 @@
 package com.nexora.freehand.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,6 +39,8 @@ import java.nio.file.Files
 
 private data class LinuxFileEntry(val file: File, val directory: Boolean, val bytes: Long)
 
+private const val MAX_TRANSFER_BYTES = 512L * 1024L * 1024L
+
 @Composable
 fun LinuxFilesScreen(padding: PaddingValues) {
     val context = LocalContext.current
@@ -47,6 +54,58 @@ fun LinuxFilesScreen(padding: PaddingValues) {
     var name by remember { mutableStateOf("") }
     var selectedForRename by remember { mutableStateOf<File?>(null) }
     var preview by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var selectedForExport by remember { mutableStateOf<File?>(null) }
+    var transferStatus by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireSafeLinuxPath(rootfs, current)
+                    val displayName = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    } ?: "imported-file"
+                    require(displayName.isNotBlank() && displayName != "." && displayName != ".." && !displayName.contains("/") && !displayName.contains(92.toChar())) { "Unsafe document name." }
+                    val target = File(current, displayName)
+                    require(!target.exists()) { "A file with this name already exists." }
+                    val input = requireNotNull(context.contentResolver.openInputStream(uri)) { "Could not open selected document." }
+                    input.use { source ->
+                        target.outputStream().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            var total = 0L
+                            while (true) {
+                                val count = source.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= MAX_TRANSFER_BYTES) { "Import exceeds 512 MiB limit." }
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                    }
+                    target.name
+                }
+            }
+            result.onSuccess { transferStatus = "Imported $it"; refreshKey++ }
+                .onFailure { transferStatus = it.message ?: "Import failed." }
+        }
+    }
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
+        val source = selectedForExport
+        if (uri != null && source != null) scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireSafeLinuxPath(rootfs, source)
+                    require(source.isFile && source.length() <= MAX_TRANSFER_BYTES) { "Only files up to 512 MiB can be exported." }
+                    val output = requireNotNull(context.contentResolver.openOutputStream(uri, "w")) { "Could not create destination document." }
+                    source.inputStream().use { input -> output.use { target -> input.copyTo(target, 64 * 1024) } }
+                    source.name
+                }
+            }
+            result.onSuccess { transferStatus = "Exported $it" }
+                .onFailure { transferStatus = it.message ?: "Export failed." }
+        }
+        selectedForExport = null
+    }
 
     suspend fun refresh() {
         loading = true
@@ -79,6 +138,9 @@ fun LinuxFilesScreen(padding: PaddingValues) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(current.relativeTo(rootfs).path.let { if (it.isBlank()) "/" else "/$it" })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { importPicker.launch(arrayOf("*/*")) }, enabled = rootfs.isDirectory) { Text("Import from Android") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { current.parentFile?.let { if (it == rootfs || it.toPath().startsWith(rootfs.toPath())) current = it } },
                         enabled = current != rootfs
@@ -89,6 +151,7 @@ fun LinuxFilesScreen(padding: PaddingValues) {
             }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        transferStatus?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
         if (loading) Text("Loading directory…")
         if (entries.isEmpty() && !loading && error == null) Text("This directory is empty.")
         LazyColumn(
@@ -115,6 +178,7 @@ fun LinuxFilesScreen(padding: PaddingValues) {
                             Text((if (entry.directory) "📁 " else "📄 ") + entry.file.name)
                             Text(if (entry.directory) "Directory" else "${entry.bytes} bytes", style = MaterialTheme.typography.bodySmall)
                         }
+                        if (!entry.directory) TextButton(onClick = { selectedForExport = entry.file; exportPicker.launch(entry.file.name) }) { Text("Export") }
                         TextButton(onClick = { name = entry.file.name; selectedForRename = entry.file; dialog = "rename" }) { Text("Rename") }
                         TextButton(onClick = {
                             runCatching {
@@ -130,7 +194,7 @@ fun LinuxFilesScreen(padding: PaddingValues) {
             }
         }
         Text(
-            "Only the app-private Debian rootfs is shown. Symlinks are not followed. Shared Android folders need a separate user-granted SAF integration.",
+            "Import and export use Android's system document picker (SAF); no broad storage permission is requested. Symlinks are not followed.",
             style = MaterialTheme.typography.bodySmall
         )
     }
