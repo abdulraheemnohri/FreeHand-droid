@@ -233,9 +233,19 @@ class SafeTarGzExtractor {
     }
 
     private fun applyMode(path: Path, rawMode: Int) {
+        val mode = rawMode and 0xFFF
+        if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+            // Windows host-side unit tests cannot represent POSIX ownership or special bits.
+            // Android/Linux uses the exact unix:mode path below.
+            val file = path.toFile()
+            file.setReadable(mode and 0x124 != 0, false)
+            file.setWritable(mode and 0x092 != 0, false)
+            file.setExecutable(mode and 0x049 != 0, false)
+            return
+        }
         // unix:mode preserves sticky, setuid and setgid bits in addition to rwx permissions.
         // This matters for Debian paths such as /tmp and setuid utilities.
-        Files.setAttribute(path, "unix:mode", rawMode and 0xFFF, LinkOption.NOFOLLOW_LINKS)
+        Files.setAttribute(path, "unix:mode", mode, LinkOption.NOFOLLOW_LINKS)
     }
 
     private fun validateDebianRoot(root: Path) {
