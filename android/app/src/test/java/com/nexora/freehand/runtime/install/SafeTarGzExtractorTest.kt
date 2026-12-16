@@ -15,6 +15,32 @@ import java.util.concurrent.CancellationException
 
 class SafeTarGzExtractorTest {
     @Test
+    fun extractsRealDebianRootfsArchiveWhenCiProvidesIt() {
+        val archivePath = System.getenv("FREEHAND_DEBIAN_ROOTFS_ARCHIVE") ?: return
+        val expectedHash = requireNotNull(System.getenv("FREEHAND_DEBIAN_ROOTFS_SHA256")) {
+            "CI must provide the pinned rootfs SHA-256 with the archive"
+        }
+        val archive = File(archivePath)
+        val destination = Files.createTempDirectory("freehand-real-rootfs").resolve("debian").toFile()
+        try {
+            val root = SafeTarGzExtractor().extract(
+                archive = archive,
+                destination = destination,
+                expectedSha256 = expectedHash
+            )
+            assertTrue(File(root, "etc/debian_version").readText().contains("12"))
+            assertTrue(File(root, "usr/bin/bash").canExecute())
+            assertTrue(File(root, "usr/bin/apt-get").isFile)
+            assertTrue(File(root, "usr/bin/dpkg").isFile)
+            Files.walk(root.toPath()).use { paths ->
+                assertTrue("Expected Debian symlinks to be preserved", paths.anyMatch { Files.isSymbolicLink(it) })
+            }
+        } finally {
+            destination.parentFile?.deleteRecursively()
+        }
+    }
+
+    @Test
     fun extractsDebianRootAndPreservesExecutableBits() = withArchive(validEntries()) { archive, hash ->
         val destination = File(archive.parentFile, "rootfs")
         val root = SafeTarGzExtractor().extract(archive, destination, hash)
