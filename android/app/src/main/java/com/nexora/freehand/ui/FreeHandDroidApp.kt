@@ -55,7 +55,14 @@ fun FreeHandDroidApp() {
     val rootfsPath = remember(appContext) { File(appContext.filesDir, "linux/debian-arm64") }
     var selected by remember { mutableIntStateOf(0) }
     LaunchedEffect(rootfsPath) {
-        if (!isValidDebianRootfs(rootfsPath)) selected = Destination.SETTINGS.ordinal
+        val runtimeReady = withContext(Dispatchers.IO) {
+            isValidDebianRootfs(rootfsPath) &&
+                FreeHandInstallVerifier.isInstalled(
+                    rootfsPath,
+                    FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT
+                )
+        }
+        if (!runtimeReady) selected = Destination.SETTINGS.ordinal
     }
     val destination = Destination.entries[selected]
 
