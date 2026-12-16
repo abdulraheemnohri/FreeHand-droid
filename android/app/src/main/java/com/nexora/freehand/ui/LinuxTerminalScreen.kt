@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -67,6 +68,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
     val service = serviceState.value
     var output by remember { mutableStateOf("Debian ARM64 interactive terminal\nStart a session to open Bash inside PRoot.\n") }
     var command by remember { mutableStateOf("") }
+    var commandHistory by remember { mutableStateOf(emptyList<String>()) }
     var sessionRunning by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val emulator = remember { VtTerminalEmulator() }
@@ -224,6 +226,13 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
+        if (commandHistory.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                commandHistory.takeLast(8).asReversed().forEach { previousCommand ->
+                    TextButton(onClick = { command = previousCommand }) { Text(previousCommand.take(22), maxLines = 1) }
+                }
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
