@@ -7,6 +7,14 @@ import org.junit.Test
 
 class FreeHandServerAddressTest {
     @Test
+    fun launcherUsesForegroundUpstreamDaemonUnderProot() {
+        assertEquals(
+            listOf("freehand", "web", "--daemon"),
+            FreeHandServerLauncher.SERVER_COMMAND
+        )
+    }
+
+    @Test
     fun acceptsUpstreamLoopbackUrlWithToken() {
         val address = FreeHandServerAddress.parse("http://127.0.0.1:43127/?token=abc_1234567890123456")
         assertTrue(address.isSameOrigin(URI("http://127.0.0.1:43127/api/ping")))
