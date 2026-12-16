@@ -41,7 +41,11 @@ tar -xzf "$archive" -C "$work_dir"
 uv_binary="$work_dir/uv-aarch64-unknown-linux-gnu/uv"
 [[ -x "$uv_binary" ]] || fail "Pinned uv executable is missing from the release archive."
 install -m 0755 "$uv_binary" /usr/local/bin/uv
-[[ "$(uv --version)" == "uv $UV_VERSION" ]] || fail "Unexpected uv version: $(uv --version)"
+uv_version_output="$(uv --version)"
+case "$uv_version_output" in
+    "uv $UV_VERSION"*) ;;
+    *) fail "Unexpected uv version: $uv_version_output" ;;
+esac
 
 export PATH="/root/.local/bin:/root/.cargo/bin:/usr/local/bin:$PATH"
 export UV_NO_PROGRESS=1
