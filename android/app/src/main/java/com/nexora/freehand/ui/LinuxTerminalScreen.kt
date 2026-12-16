@@ -140,7 +140,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
                 onClick = { session?.interrupt() }
             ) { Text("Ctrl+C") }
             TextButton(
-                enabled = session != null,
+                enabled = sessionRunning,
                 onClick = {
                     scope.launch {
                         runCatching { session?.send("\u0004") }
