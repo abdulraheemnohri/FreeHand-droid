@@ -114,3 +114,12 @@
 5. Qualify terminal interaction, foreground-service lifecycle, PRoot tracing, loopback networking, OAuth browser handoff and the full Debian/FreeHand flow on physical Android ARM64 hardware.
 6. Keep the original `src/freehand/` source tree unchanged; keep all future work directly on `main`.
 \n
+
+## Linux file manager milestone (2026-12-16)
+
+- Added a first usable Debian-private filesystem browser in the Android Files tab.
+- Supports directory navigation, refresh, create-folder, rename, delete, and small UTF-8 text previews (up to 256 KiB).
+- Rejects symlink traversal and canonical paths that escape the app-private Debian rootfs; recursive deletion revalidates each child.
+- This is not yet a shared-storage browser: Android Storage Access Framework (SAF) folder grants, copy/move between Android and Debian, large-file streaming, and archive operations remain pending.
+- The terminal remains a PTY-backed text console with common ANSI SGR styling and key mappings; a cursor-addressed VT/xterm screen emulator and terminal resize integration remain pending.
+- Latest Android build and PRoot build results must be checked on the current main commit before considering this milestone build-verified. Physical-device testing remains outstanding.
