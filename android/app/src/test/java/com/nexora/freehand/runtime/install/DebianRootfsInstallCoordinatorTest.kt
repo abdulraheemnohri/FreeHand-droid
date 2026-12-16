@@ -6,6 +6,7 @@ import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DebianRootfsInstallCoordinatorTest {
@@ -36,8 +37,9 @@ class DebianRootfsInstallCoordinatorTest {
             } catch (expected: IllegalStateException) {
                 assertFalse(destination.exists())
                 assertFalse(archive.exists())
-                assertEquals(1, states.size)
-                assert(states.single() is RootfsInstallState.Preparing)
+                assertEquals(2, states.size)
+                assertTrue(states.first() is RootfsInstallState.Preparing)
+                assertTrue(states.last() is RootfsInstallState.Failed)
             }
         } finally {
             parent.deleteRecursively()
