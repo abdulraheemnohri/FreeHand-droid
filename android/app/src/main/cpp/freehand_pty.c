@@ -173,12 +173,12 @@ Java_com_nexora_freehand_runtime_NativePty_read(JNIEnv *env, jclass clazz,
     (void)clazz;
     jsize capacity = (*env)->GetArrayLength(env, target);
     if (capacity <= 0) return 0;
-    jbyte *buffer = (*env)->GetByteArrayElements(env, target, NULL);
+    jbyte *buffer = malloc((size_t)capacity);
     if (buffer == NULL) return -1;
     ssize_t count;
     do { count = read(fd, buffer, (size_t)capacity); } while (count < 0 && errno == EINTR);
     if (count > 0) (*env)->SetByteArrayRegion(env, target, 0, (jsize)count, buffer);
-    (*env)->ReleaseByteArrayElements(env, target, buffer, JNI_ABORT);
+    free(buffer);
     return (jint)count;
 }
 
