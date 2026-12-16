@@ -5,7 +5,8 @@ on:
     branches: [feature/android-linux-runtime]
     paths:
       - ".github/workflows/build-proot-arm64.yml"
-      - "android/docs/PROOT_BUILD.md"\n      - "android/licenses/**"
+      - "android/docs/PROOT_BUILD.md"
+      - "android/licenses/**"
       - "android/app/**"
   workflow_dispatch:
 
