@@ -80,7 +80,6 @@
 ## Not yet implemented or qualified
 
 - Configure a permanent, checksum-pinned Debian rootfs download source if desired. Until then, the app uses verified local archive import.
-- Verify Android/PRoot CI for the newly added foreground service and Android DNS configuration.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
 - Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation.
 - File manager and scoped shared-folder permission UI.
@@ -88,9 +87,8 @@
 
 ## Next actions
 
-1. Verify Android/PRoot CI for the foreground provisioning service, DNS writer and updated installer UI.
-2. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
-3. Validate Debian + PRoot + FreeHand provisioning on physical Android ARM64 hardware.
-4. Validate original `freehand web --background` and authenticated loopback WebView on the device.
-5. Implement the interactive PTY terminal and scoped file manager.
-6. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
+1. Validate Debian + PRoot + FreeHand provisioning on physical Android ARM64 hardware.
+2. Validate original `freehand web --background` and authenticated loopback WebView on the device.
+3. Implement the interactive PTY terminal and scoped file manager.
+4. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
+5. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
