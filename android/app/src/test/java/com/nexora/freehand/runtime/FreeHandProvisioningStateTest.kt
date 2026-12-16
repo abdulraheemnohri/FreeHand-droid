@@ -33,6 +33,16 @@ class FreeHandProvisioningStateTest {
     }
 
     @Test
+    fun redactsQuotedJsonTokenFields() {
+        FreeHandProvisioningState.start()
+        FreeHandProvisioningState.appendLog("OUT", """{"token":"secretJsonToken123","ok":true}""")
+        val log = FreeHandProvisioningState.state.value.logs.single()
+        assertTrue(log.contains("token"))
+        assertTrue(log.contains("[REDACTED]"))
+        assertFalse(log.contains("secretJsonToken123"))
+    }
+
+    @Test
     fun keepsOnlyTheMostRecentHundredLogLines() {
         FreeHandProvisioningState.start()
         repeat(120) { FreeHandProvisioningState.appendLog("OUT", "line-$it") }
