@@ -1,6 +1,8 @@
 package com.nexora.freehand.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.nexora.freehand.runtime.install.DebianRootfsArtifact
 import com.nexora.freehand.runtime.install.DebianRootfsInstallCoordinator
+import com.nexora.freehand.runtime.install.LocalRootfsArchiveImporter
 import com.nexora.freehand.runtime.install.DebianRootfsRecovery
 import com.nexora.freehand.runtime.install.RootfsRecoveryStatus
 import com.nexora.freehand.runtime.install.RootfsInstallState
@@ -55,6 +59,51 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
     }
     var busy by remember { mutableStateOf(false) }
     var installJob by remember { mutableStateOf<Job?>(null) }
+    val archivePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null && !busy && !rootfs.exists()) {
+            installJob = scope.launch {
+                busy = true
+                try {
+                    state = "Importing and verifying the selected Debian archive..."
+                    val source = context.contentResolver.openInputStream(uri)
+                        ?: error("Could not open the selected archive")
+                    source.use {
+                        LocalRootfsArchiveImporter().copyAndVerify(
+                            input = it,
+                            destination = archive,
+                            expectedSha256 = DebianRootfsArtifact.SHA256,
+                            maxBytes = DebianRootfsArtifact.MAX_ARCHIVE_BYTES
+                        )
+                    }
+                    state = "Archive SHA-256 verified. Extracting Debian..."
+                    coordinator.installLocalArchive(
+                        archiveFile = archive,
+                        expectedSha256 = DebianRootfsArtifact.SHA256,
+                        rootfsDirectory = rootfs,
+                        minimumFreeBytes = MINIMUM_FREE_BYTES
+                    ) { next ->
+                        state = next.toDisplayText()
+                        if (next is RootfsInstallState.Installed) rootfsValid = true
+                        if (next !is RootfsInstallState.Downloading &&
+                            next !is RootfsInstallState.Extracting
+                        ) {
+                            preferences.edit().putString("last_state", state).apply()
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    state = failure.message ?: "Local Debian installation failed."
+                    preferences.edit().putString("last_state", state).apply()
+                } finally {
+                    busy = false
+                    installJob = null
+                }
+            }
+        }
+    }
 
     LaunchedEffect(rootfs, archive) {
         val recovery = withContext(Dispatchers.IO) {
@@ -97,36 +146,52 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                 style = MaterialTheme.typography.bodyMedium
             )
         }
-        if (artifact == null) {
-            Text("Installation is disabled because no permanent, checksum-pinned Debian artifact source is configured. Temporary GitHub Actions artifact links are not suitable for a shipped installer.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(enabled = !busy && artifact != null && !rootfs.exists(), onClick = {
-                val selectedArtifact = artifact ?: return@Button
-                installJob = scope.launch {
-                    busy = true
-                    try {
-                        coordinator.install(selectedArtifact, archive, rootfs, MINIMUM_FREE_BYTES) { next ->
-                            state = next.toDisplayText()
-                            if (next is RootfsInstallState.Installed) rootfsValid = true
-                            if (next !is RootfsInstallState.Downloading &&
-                                next !is RootfsInstallState.Extracting
-                            ) {
-                                preferences.edit().putString("last_state", state).apply()
+            if (artifact != null) {
+                Button(enabled = !busy && !rootfs.exists(), onClick = {
+                    val selectedArtifact = artifact
+                    installJob = scope.launch {
+                        busy = true
+                        try {
+                            coordinator.install(selectedArtifact, archive, rootfs, MINIMUM_FREE_BYTES) { next ->
+                                state = next.toDisplayText()
+                                if (next is RootfsInstallState.Installed) rootfsValid = true
+                                if (next !is RootfsInstallState.Downloading &&
+                                    next !is RootfsInstallState.Extracting
+                                ) {
+                                    preferences.edit().putString("last_state", state).apply()
+                                }
                             }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            state = failure.message ?: "Installation failed."
+                            preferences.edit().putString("last_state", state).apply()
+                        } finally {
+                            busy = false
+                            installJob = null
                         }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (failure: Exception) {
-                        state = failure.message ?: "Installation failed."
-                        preferences.edit().putString("last_state", state).apply()
-                    } finally {
-                        busy = false
-                        installJob = null
                     }
-                }
-            }) { if (busy) CircularProgressIndicator() else Text("Install Debian") }
+                }) { if (busy) CircularProgressIndicator() else Text("Install Debian") }
+            } else {
+                Button(
+                    enabled = !busy && !rootfs.exists(),
+                    onClick = { archivePicker.launch(arrayOf("*/*")) }
+                ) { Text("Select verified Debian archive") }
+            }
             OutlinedButton(enabled = busy, onClick = { installJob?.cancel() }) { Text("Cancel") }
+        }
+        if (artifact == null && !rootfs.exists()) {
+            Text(
+                "Download the debian-bookworm-arm64-rootfs artifact from the project Actions workflow, " +
+                    "extract its ZIP, then select debian-bookworm-arm64-rootfs.tar.gz here. " +
+                    "The app verifies the pinned SHA-256 before installing.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                "Workflow: github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml",
+                style = MaterialTheme.typography.bodySmall
+            )
         }
         Text("The installer verifies SHA-256 before extraction, stages the root filesystem before activation, and rejects unsafe archive paths and special files. Cancellation is checked during extraction.", style = MaterialTheme.typography.bodySmall)
         Text("PRoot is rootless userspace compatibility, not a kernel security sandbox. Do not treat it as isolation from Android app permissions.", style = MaterialTheme.typography.bodySmall)
