@@ -123,6 +123,9 @@ class FreeHandServerLauncher(
                 supervisor.terminate(process)
             }
             check(!process.isAlive) { "FreeHand daemon did not stop after authenticated shutdown" }
+            check(!serverResponds(address)) {
+                "FreeHand loopback server still responds after its supervised PRoot process exited"
+            }
             return@withContext true
         }
 
