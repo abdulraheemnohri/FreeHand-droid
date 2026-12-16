@@ -1,0 +1,132 @@
+package com.nexora.freehand.runtime.install
+
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
+import org.apache.commons.compress.archivers.tar.TarConstants
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.util.zip.GZIPOutputStream
+
+class SafeTarGzExtractorTest {
+    @Test
+    fun extractsDebianRootAndPreservesExecutableBits() = withArchive(validEntries()) { archive, hash ->
+        val destination = File(archive.parentFile, "rootfs")
+        val root = SafeTarGzExtractor().extract(archive, destination, hash)
+        assertTrue(File(root, "etc/debian_version").readText().contains("12.15"))
+        assertTrue(File(root, "usr/bin/bash").canExecute())
+        assertTrue(File(root, "usr/bin/apt-get").isFile)
+        assertTrue(File(root, "usr/bin/dpkg").isFile)
+    }
+
+    @Test
+    fun checksumMismatchDoesNotPublishRootfs() = withArchive(validEntries()) { archive, _ ->
+        val destination = File(archive.parentFile, "rootfs")
+        try {
+            SafeTarGzExtractor().extract(archive, destination, "0".repeat(64))
+            throw AssertionError("Expected checksum rejection")
+        } catch (_: IllegalArgumentException) {
+            assertFalse(destination.exists())
+        }
+    }
+
+    @Test
+    fun rejectsParentTraversal() = withArchive(validEntries() + regular("../outside", "bad")) { archive, hash ->
+        val destination = File(archive.parentFile, "rootfs")
+        try {
+            SafeTarGzExtractor().extract(archive, destination, hash)
+            throw AssertionError("Expected traversal rejection")
+        } catch (_: IllegalArgumentException) {
+            assertFalse(destination.exists())
+            assertFalse(File(archive.parentFile, "outside").exists())
+        }
+    }
+
+    @Test
+    fun rejectsSymlinkTargetEscapingRootfs() =
+        withArchive(validEntries() + symlink("usr/bin/escape", "../../../../../../outside")) { archive, hash ->
+            val destination = File(archive.parentFile, "rootfs")
+            try {
+                SafeTarGzExtractor().extract(archive, destination, hash)
+                throw AssertionError("Expected symlink rejection")
+            } catch (_: IllegalArgumentException) {
+                assertFalse(destination.exists())
+            }
+        }
+
+    @Test
+    fun rejectsSymlinkPivotBeforeWritingThroughIt() =
+        withArchive(validEntries() + symlink("etc/pivot", "/tmp") + regular("etc/pivot/payload", "bad")) { archive, hash ->
+            val destination = File(archive.parentFile, "rootfs")
+            try {
+                SafeTarGzExtractor().extract(archive, destination, hash)
+                throw AssertionError("Expected symlink pivot rejection")
+            } catch (_: IllegalArgumentException) {
+                assertFalse(destination.exists())
+            }
+        }
+
+    @Test
+    fun rejectsDeviceNodes() = withArchive(validEntries() + device("dev/fake")) { archive, hash ->
+        val destination = File(archive.parentFile, "rootfs")
+        try {
+            SafeTarGzExtractor().extract(archive, destination, hash)
+            throw AssertionError("Expected special file rejection")
+        } catch (_: IllegalArgumentException) {
+            assertFalse(destination.exists())
+        }
+    }
+
+    private fun validEntries() = listOf(
+        regular("etc/debian_version", "12.15\n"),
+        regular("usr/bin/bash", "bash", 493),
+        regular("usr/bin/apt-get", "apt", 493),
+        regular("usr/bin/dpkg", "dpkg", 493)
+    )
+
+    private data class Item(
+        val name: String,
+        val data: ByteArray = ByteArray(0),
+        val mode: Int = 420,
+        val type: Byte = TarConstants.LF_NORMAL,
+        val linkName: String? = null
+    )
+
+    private fun regular(name: String, data: String, mode: Int = 420) =
+        Item(name, data.toByteArray(), mode)
+
+    private fun symlink(name: String, target: String) =
+        Item(name, mode = 511, type = TarConstants.LF_SYMLINK, linkName = target)
+
+    private fun device(name: String) =
+        Item(name, mode = 384, type = TarConstants.LF_CHR)
+
+    private fun withArchive(items: List<Item>, block: (File, String) -> Unit) {
+        val directory = Files.createTempDirectory("freehand-rootfs-test").toFile()
+        try {
+            val archive = File(directory, "rootfs.tar.gz")
+            GZIPOutputStream(FileOutputStream(archive)).use { gzip ->
+                TarArchiveOutputStream(gzip).use { tar ->
+                    items.forEach { item ->
+                        val entry = TarArchiveEntry(item.name, item.type)
+                        entry.mode = item.mode
+                        entry.size = item.data.size.toLong()
+                        item.linkName?.let { entry.linkName = it }
+                        tar.putArchiveEntry(entry)
+                        if (item.data.isNotEmpty()) tar.write(item.data)
+                        tar.closeArchiveEntry()
+                    }
+                }
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            val hash = digest.digest(archive.readBytes()).joinToString("") { "%02x".format(it) }
+            block(archive, hash)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+}
