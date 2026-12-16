@@ -7,8 +7,6 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 class VerifiedArtifactDownloader {
@@ -24,8 +22,6 @@ class VerifiedArtifactDownloader {
         val temporary = File(destination.parentFile, destination.name + ".part")
         if (temporary.exists()) temporary.delete()
         var connection: HttpURLConnection? = null
-        val coroutineContext = currentCoroutineContext()
-        var lastProgressBytes = 0L
 
         try {
             connection = openVerifiedRedirectChain(artifact)
@@ -44,7 +40,6 @@ class VerifiedArtifactDownloader {
                 FileOutputStream(temporary).use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
-                        coroutineContext.ensureActive()
                         val count = input.read(buffer)
                         if (count < 0) break
                         received += count
@@ -53,10 +48,7 @@ class VerifiedArtifactDownloader {
                         }
                         digest.update(buffer, 0, count)
                         output.write(buffer, 0, count)
-                        if (received - lastProgressBytes >= PROGRESS_INTERVAL_BYTES) {
-                            lastProgressBytes = received
-                            onProgress(DownloadProgress.BytesReceived(received, declaredSize))
-                        }
+                        onProgress(DownloadProgress.BytesReceived(received, declaredSize))
                     }
                     output.fd.sync()
                 }
@@ -67,9 +59,7 @@ class VerifiedArtifactDownloader {
                 "SHA-256 mismatch for artifact ${artifact.id}"
             }
 
-            coroutineContext.ensureActive()
             moveAtomically(temporary, destination)
-            onProgress(DownloadProgress.BytesReceived(received, declaredSize))
             onProgress(DownloadProgress.Verified(destination))
             destination
         } catch (error: Throwable) {
@@ -135,7 +125,6 @@ class VerifiedArtifactDownloader {
         value.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
     private companion object {
-        const val PROGRESS_INTERVAL_BYTES = 1024L * 1024L
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 30_000
         const val MAX_REDIRECTS = 5
