@@ -44,6 +44,9 @@
 - Added a Debian ARM64 provisioning script that installs a hash-pinned uv binary and the unmodified upstream FreeHand at a pinned Git commit; validates `freehand --help` and writes a non-secret install manifest.
 - Added CI shell syntax validation. Debian ARM64 QEMU smoke test in run 49738107773 passed with the pinned uv binary, upstream Git commit, `uv sync --locked` and `freehand --help`.
 - Added safe asset copying into Debian `/tmp` and a PRoot command-plan builder for executing the packaged bootstrap script.
+- Added `FreeHandProvisioningService` as a foreground data-sync service; it runs the bootstrap plan through PRoot, streams bounded redacted logs, supports cancellation, and restores installed status from the guest manifest.
+- Added `AndroidNetworkConfigWriter` to populate Debian DNS, hosts and hostname files from Android's active network before provisioning and FreeHand server startup.
+- Added unit tests for provisioning log redaction and bounded log history.
 - No files under `src/freehand/` were changed.
 
 ## Verified CI artifacts
@@ -80,8 +83,7 @@
 ## Not yet implemented or qualified
 
 - Configure a permanent, checksum-pinned Debian rootfs download source if desired. Until then, the app uses verified local archive import.
-- Add process supervision to execute the tested bootstrap plan from Android, with foreground-service lifecycle, streamed logs and cancellation.
-- Connect bootstrap asset installation and the PRoot command plan to a managed Android process/foreground service with lifecycle recovery.
+- Verify Android/PRoot CI for the newly added foreground service and Android DNS configuration.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
 - Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation.
 - File manager and scoped shared-folder permission UI.
@@ -89,9 +91,9 @@
 
 ## Next actions
 
-1. Verify Android/PRoot CI for the latest crash-recovery, bootstrap-asset and command-plan changes.
-2. Complete the latest Debian rootfs metadata validation run 49738107773 and verify its hash matches the app descriptor.
-3. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
-4. Connect bootstrap execution to an Android process supervisor and foreground service.
-5. Validate original `freehand web --background` on physical Android ARM64 hardware.
+1. Verify Android/PRoot CI for the foreground provisioning service, DNS writer and updated installer UI.
+2. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
+3. Validate Debian + PRoot + FreeHand provisioning on physical Android ARM64 hardware.
+4. Validate original `freehand web --background` and authenticated loopback WebView on the device.
+5. Implement the interactive PTY terminal and scoped file manager.
 6. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
