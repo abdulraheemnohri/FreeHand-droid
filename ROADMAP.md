@@ -10,7 +10,8 @@
 - [x] Milestone 3d-foundation: add download/install coordinator with free-space preflight, verified-download progress, state callbacks and failure/cancellation cleanup.
 - [x] Milestone 3d-ui: add Compose installer screen, install/cancel controls and persisted last-visible status (installation intentionally disabled until a permanent artifact source is configured).
 - [x] Milestone 3d-extraction: add cooperative cancellation checks and throttled extraction progress callbacks.
-- [ ] Milestone 3d-qualification: real Debian archive validation, durable transaction recovery and permanent checksum-pinned download source.
+- [x] Milestone 3d-download: throttle download progress and honor coroutine cancellation during transfer.
+- [ ] Milestone 3d-qualification: CI extraction of the actual Debian archive (workflow run 49733886946), durable transaction recovery and permanent checksum-pinned download source.
 - [ ] Milestone 4: runtime service/process supervisor and lifecycle recovery.
 - [ ] Milestone 5: interactive PTY terminal and Linux file browser.
 - [ ] Milestone 6: provision Debian packages and install upstream FreeHand without modifying its source.
