@@ -147,7 +147,7 @@ fun DashboardScreen(
                         else when (serverState) {
                             FreeHandServerState.Starting -> "Starting Debian and checking the authenticated local endpoint…"
                             FreeHandServerState.Stopping -> "Server shutdown requested…"
-                            is FreeHandServerState.Failed -> serverState.message
+                            is FreeHandServerState.Failed -> (serverState as FreeHandServerState.Failed).message
                             else -> "Server is stopped. Start it to open the original FreeHand web application."
                         },
                         style = MaterialTheme.typography.bodySmall,
