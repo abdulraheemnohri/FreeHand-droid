@@ -43,6 +43,7 @@ fun LinuxFilesScreen(padding: PaddingValues) {
     var entries by remember { mutableStateOf<List<LinuxFileEntry>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableStateOf(0) }
     var dialog by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var selectedForRename by remember { mutableStateOf<File?>(null) }
@@ -64,7 +65,7 @@ fun LinuxFilesScreen(padding: PaddingValues) {
         loading = false
     }
 
-    LaunchedEffect(current) { refresh() }
+    LaunchedEffect(current, refreshKey) { refresh() }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(padding).padding(14.dp),
@@ -81,7 +82,7 @@ fun LinuxFilesScreen(padding: PaddingValues) {
                         enabled = current != rootfs
                     ) { Text("Up") }
                     OutlinedButton(onClick = { dialog = "folder"; name = "" }) { Text("New folder") }
-                    Button(onClick = { current = current }) { Text("Refresh") }
+                    Button(onClick = { refreshKey++ }) { Text("Refresh") }
                 }
             }
         }
@@ -120,6 +121,7 @@ fun LinuxFilesScreen(padding: PaddingValues) {
                                 deleteLinuxEntry(rootfs, entry.file)
                             }.onFailure { error = it.message ?: "Delete failed." }
                             entries = entries.filterNot { it.file == entry.file }
+                            refreshKey++
                         }) { Text("Delete") }
                     }
                 }
@@ -157,7 +159,7 @@ fun LinuxFilesScreen(padding: PaddingValues) {
                     }.onFailure { error = it.message ?: "Operation failed." }
                     dialog = null
                     selectedForRename = null
-                    current = current
+                    refreshKey++
                 }) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { dialog = null; selectedForRename = null }) { Text("Cancel") } }
