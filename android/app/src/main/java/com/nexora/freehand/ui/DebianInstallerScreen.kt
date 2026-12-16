@@ -117,7 +117,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
         }
     }
 
-    LaunchedEffect(rootfs, archive) {
+    LaunchedEffect(rootfs, archive, artifact?.id) {
         val recovery = withContext(Dispatchers.IO) {
             DebianRootfsRecovery().recover(rootfs, archive)
         }
@@ -135,6 +135,37 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                 "An incomplete or invalid rootfs directory exists. It was preserved for manual recovery."
         }
         preferences.edit().putString("last_state", state).apply()
+
+        // First-run bootstrap: download the pinned repository asset and install it without
+        // requiring the user to open a browser, download an Actions artifact, or pick a file.
+        if (recovery.status == RootfsRecoveryStatus.NOT_INSTALLED && artifact != null) {
+            busy = true
+            try {
+                coordinator.install(
+                    artifact = artifact,
+                    archiveFile = archive,
+                    rootfsDirectory = rootfs,
+                    minimumFreeBytes = MINIMUM_FREE_BYTES
+                ) { next ->
+                    state = next.toDisplayText()
+                    if (next is RootfsInstallState.Installed) rootfsValid = true
+                    if (next !is RootfsInstallState.Downloading &&
+                        next !is RootfsInstallState.Extracting
+                    ) {
+                        preferences.edit().putString("last_state", state).apply()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                state = "Automatic Debian installation cancelled."
+                preferences.edit().putString("last_state", state).apply()
+                throw cancelled
+            } catch (failure: Exception) {
+                state = failure.message ?: "Automatic Debian download or installation failed."
+                preferences.edit().putString("last_state", state).apply()
+            } finally {
+                busy = false
+            }
+        }
     }
 
     Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
