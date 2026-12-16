@@ -170,7 +170,7 @@ class SafeTarGzExtractor(
                 require(expanded <= maxExpandedBytes - copyBytes) {
                     "Rootfs expanded size limit exceeded while materializing hardlink"
                 }
-                Files.copy(source, link, StandardCopyOption.COPY_ATTRIBUTES)
+                Files.copy(source, link)
                 // Hardlinks are materialized before the deferred TAR mode pass.
                 // Prefer the source entry's archived mode so executable/setuid bits
                 // are not lost merely because the source file has not been chmod'd yet.
