@@ -70,6 +70,7 @@ class FreeHandServerLauncher(private val supervisor: ProotProcessSupervisor) {
     /** Requests authenticated shutdown; a busy upstream server refuses with HTTP 409. */
     suspend fun stop(session: FreeHandServerSession): Boolean = withContext(Dispatchers.IO) {
         val address = FreeHandServerAddress.parse(session.url)
+        if (serverIsBusy(address)) return@withContext false
         val connection = URL(address.origin + "/api/shutdown").openConnection() as HttpURLConnection
         val accepted = try {
             connection.requestMethod = "POST"
@@ -90,6 +91,23 @@ class FreeHandServerLauncher(private val supervisor: ProotProcessSupervisor) {
         if (!accepted) return@withContext false
         if (!session.process.waitFor(10, TimeUnit.SECONDS)) supervisor.terminate(session.process)
         true
+    }
+
+    private fun serverIsBusy(address: FreeHandServerAddress): Boolean {
+        val connection = URL(address.origin + "/api/ping").openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 4_000
+            connection.readTimeout = 4_000
+            connection.setRequestProperty("Authorization", "Bearer ${address.token}")
+            check(connection.responseCode == HttpURLConnection.HTTP_OK) {
+                "FreeHand local service did not respond to its authenticated status check"
+            }
+            return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                .optBoolean("busy")
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun verifyLoopbackServer(address: FreeHandServerAddress) {
