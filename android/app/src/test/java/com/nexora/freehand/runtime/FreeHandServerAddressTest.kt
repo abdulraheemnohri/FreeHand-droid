@@ -8,7 +8,7 @@ import org.junit.Test
 class FreeHandServerAddressTest {
     @Test
     fun acceptsUpstreamLoopbackUrlWithToken() {
-        val address = FreeHandServerAddress.parse("http://127.0.0.1:43127/?token=abc_123")
+        val address = FreeHandServerAddress.parse("http://127.0.0.1:43127/?token=abc_1234567890123456")
         assertTrue(address.isSameOrigin(URI("http://127.0.0.1:43127/api/ping")))
         assertFalse(address.isSameOrigin(URI("http://localhost:43127/")))
         assertFalse(address.isSameOrigin(URI("http://127.0.0.1:43128/")))
