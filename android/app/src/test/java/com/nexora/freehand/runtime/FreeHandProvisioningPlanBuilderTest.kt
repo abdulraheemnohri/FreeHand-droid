@@ -15,7 +15,7 @@ class FreeHandProvisioningPlanBuilderTest {
             File(rootfs, "etc").mkdirs()
             File(rootfs, "etc/debian_version").writeText("12.15\n")
             val script = File(rootfs, "tmp/bootstrap-freehand.sh").apply {
-                parentFile.mkdirs()
+                parentFile?.mkdirs()
                 writeText("#!/bin/bash\n")
             }
             val proot = File(parent, "proot").apply { writeText("binary"); setExecutable(true) }
