@@ -15,11 +15,13 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.nexora.freehand.MainActivity
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,8 +32,8 @@ sealed interface FreeHandServerState {
     data object Starting : FreeHandServerState
     data object Stopping : FreeHandServerState
     data class Running(val url: String) : FreeHandServerState
-    data class Busy(val message: String) : FreeHandServerState
-    data class Failed(val message: String) : FreeHandServerState
+    data class Busy(val url: String, val message: String) : FreeHandServerState
+    data class Failed(val message: String, val url: String? = null) : FreeHandServerState
 }
 
 /** Process-local observable state. The bearer token is never placed in a notification or intent. */
@@ -62,8 +64,8 @@ object FreeHandServerRuntime {
 /**
  * Owns the PRoot tracer and original FreeHand daemon independently of the Activity lifecycle.
  *
- * specialUse is intentional: the service keeps a user-started local development/agent server
- * alive and is not a data transfer. Android 15 imposes a six-hour daily limit on dataSync FGS.
+ * specialUse is intentional: this is a user-started local agent/web server, not data transfer.
+ * Android 15 limits dataSync foreground services to six hours per 24-hour period.
  */
 class FreeHandServerService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -106,7 +108,6 @@ class FreeHandServerService : Service() {
         session?.process?.let { process ->
             if (process.isAlive) {
                 Thread({
-                    runCatching { launcher().let { it } }
                     process.destroy()
                     if (!process.waitFor(1_500, java.util.concurrent.TimeUnit.MILLISECONDS)) {
                         process.destroyForcibly()
@@ -134,6 +135,9 @@ class FreeHandServerService : Service() {
                 session = started
                 FreeHandServerRuntime.publish(FreeHandServerState.Running(started.url))
                 updateNotification("Original FreeHand is running on this device.")
+            } catch (cancelled: CancellationException) {
+                FreeHandServerRuntime.publish(FreeHandServerState.Stopped)
+                throw cancelled
             } catch (failure: Exception) {
                 val message = failure.message ?: "FreeHand could not be started."
                 FreeHandServerRuntime.publish(FreeHandServerState.Failed(message))
@@ -146,21 +150,21 @@ class FreeHandServerService : Service() {
 
     private fun stopServer() {
         if (stopJob?.isActive == true) return
-        val current = session
-        if (current == null) {
-            FreeHandServerRuntime.publish(FreeHandServerState.Stopped)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return
-        }
         FreeHandServerRuntime.publish(FreeHandServerState.Stopping)
         updateNotification("Stopping original FreeHand…")
         stopJob = serviceScope.launch {
+            startJob?.cancelAndJoin()
+            val current = session
+            if (current == null) {
+                FreeHandServerRuntime.publish(FreeHandServerState.Stopped)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return@launch
+            }
             try {
                 if (!launcher().stop(current)) {
-                    FreeHandServerRuntime.publish(
-                        FreeHandServerState.Busy("A FreeHand task is active. The server was left running.")
-                    )
+                    val message = "A FreeHand task is active. The server was left running."
+                    FreeHandServerRuntime.publish(FreeHandServerState.Busy(current.url, message))
                     updateNotification("A FreeHand task is active; server remains running.")
                     return@launch
                 }
@@ -170,7 +174,7 @@ class FreeHandServerService : Service() {
                 stopSelf()
             } catch (failure: Exception) {
                 val message = failure.message ?: "FreeHand could not be stopped."
-                FreeHandServerRuntime.publish(FreeHandServerState.Failed(message))
+                FreeHandServerRuntime.publish(FreeHandServerState.Failed(message, current.url))
                 updateNotification(message)
             }
         }
