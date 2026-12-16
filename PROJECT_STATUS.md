@@ -62,20 +62,20 @@
 - The current workflow adds explicit metadata grep checks and is rerunning as 49738107773.
 ### PRoot-enabled Android build
 
-- Workflow run: 49730193349 — successful on commit `c982e5a91ad457cbf653cd8737f623f8974c0c51`.
-- Artifact: `proot-android-arm64`, artifact ID 16968445576.
-- The build compiled PRoot and its loader, passed ELF checks, packaged the binaries, built the debug APK and passed the then-current unit tests.
-- This artifact predates subsequent PATH, server stop and rootfs extractor changes. Do not distribute it as the latest app build.
+- Latest successful PRoot-enabled build: workflow run 49737785195.
+- Commit: `8b36c5f0fbf4491678be45853045123aa269aeb4`.
+- Artifact: `proot-android-arm64`, artifact ID 16971178911.
+- Artifact ZIP size: 17,540,471 bytes; digest: `sha256:2ae7f2d3ed8e2cc2146a9d5abeb7a8ace970818ac6b4b68e8a5d63da7c9da28d`.
+- Native PRoot and companion loader cross-compiled, ELF-checked and packaged.
+- Debug APK built and Android unit tests passed.
+- This is the latest PRoot-enabled APK artifact; physical-device execution remains unverified.
 
 ### Latest Android CI
 
-- TAR type-flag fix commit: `80a2ea05287c97af4c8d3dbf2c719c51e4ffeeec`.
-- Android validation run: 49732460312 — successful, including unit tests and debug APK upload.
-- Runs 49733365466 / 49733365459 failed on an initial `Extracting` state constructor mismatch; corrected in commit `7079dca0`.
-- Android run 49733872870 — successful on commit `9ab692da`, including APK build and unit tests.
-- PRoot-enabled Android run 49733872815 — successful on commit `9ab692da`, including native PRoot/loader build, APK build and unit tests.
-- The latest crash-recovery, provisioning asset and command-plan changes have separate CI runs in progress/queued; verify those before treating the newest source as validated.
-- Earlier queued runs cover intermediate commits; do not treat their artifacts as current.
+- Android run 49737936066 — successful: debug APK build, unit tests, provisioning-script syntax validation and APK upload.
+- PRoot-enabled build run 49737785195 — successful: native PRoot/loader build, debug APK, unit tests and artifact upload.
+- Earlier successful Android run 49737715766 also validated the Windows-compatible unit-test path.
+- These CI results validate compilation and tests, not execution on a physical Android device.
 
 ## Not yet implemented or qualified
 
