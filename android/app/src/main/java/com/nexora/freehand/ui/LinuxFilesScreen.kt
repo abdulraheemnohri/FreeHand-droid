@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -73,6 +72,9 @@ fun LinuxFilesScreen(padding: PaddingValues) {
     ) {
         Text("Linux Files", style = MaterialTheme.typography.headlineSmall)
         Text("Debian private filesystem · read/write", style = MaterialTheme.typography.bodySmall)
+        if (!rootfs.isDirectory) {
+            Text("Debian is not installed yet. Install Debian from Settings before browsing Linux files.", color = MaterialTheme.colorScheme.error)
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(current.relativeTo(rootfs).path.let { if (it.isBlank()) "/" else "/$it" })
