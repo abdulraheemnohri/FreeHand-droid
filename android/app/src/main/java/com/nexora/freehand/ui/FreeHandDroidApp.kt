@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import com.nexora.freehand.runtime.FreeHandInstallVerifier
 import com.nexora.freehand.runtime.FreeHandProvisioningService
 import com.nexora.freehand.runtime.ProotRuntimePaths
 import java.io.File
@@ -195,10 +196,5 @@ private fun isValidDebianRootfs(rootfs: File): Boolean =
         File(rootfs, "usr/bin/apt-get").isFile &&
         File(rootfs, "usr/bin/dpkg").isFile
 
-private fun isFreeHandInstalled(rootfs: File): Boolean {
-    val manifest = File(rootfs, "var/lib/freehand-droid/freehand-install-manifest.txt")
-    val launcher = File(rootfs, "usr/local/bin/freehand")
-    return manifest.isFile &&
-        manifest.readText().contains("freehand_commit=${FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT}") &&
-        launcher.isFile
-}
+private fun isFreeHandInstalled(rootfs: File): Boolean =
+    FreeHandInstallVerifier.isInstalled(rootfs, FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT)
