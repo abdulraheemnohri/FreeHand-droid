@@ -24,7 +24,7 @@ object AppEventLog {
         val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
         val safeCategory = category.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(32)
         val safeMessage = message.replace(Regex("[\\r\\n\\t]+"), " ").take(500)
-        file.appendText("$timestamp [$safeCategory] $safeMessage\\n")
+        file.appendText("$timestamp [$safeCategory] $safeMessage\n")
     }
 
     fun read(context: Context): String =
