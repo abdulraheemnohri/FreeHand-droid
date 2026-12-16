@@ -55,8 +55,6 @@ class VtTerminalEmulatorTest {
         vt.feed("2;3H!")
         assertEquals('!', vt.snapshot().lines[1][2].char)
     }
-}
-
     @Test fun scrollRegionKeepsRowsOutsideMarginsInPlace() {
         val vt = VtTerminalEmulator(columns = 20, rows = 5)
         vt.feed("one\\r\\ntwo\\r\\nthree\\r\\nfour\\r\\nfive")
@@ -65,3 +63,5 @@ class VtTerminalEmulatorTest {
         assertEquals("one", lines[0].takeWhile { it.char != ' ' }.joinToString("") { it.char.toString() })
         assertEquals("three", lines[1].takeWhile { it.char != ' ' }.joinToString("") { it.char.toString() })
     }
+
+}
