@@ -23,6 +23,7 @@ object FreeHandProvisioningState {
     private val mutableState = MutableStateFlow(FreeHandProvisioningUiState())
     val state: StateFlow<FreeHandProvisioningUiState> = mutableState.asStateFlow()
 
+    @Synchronized
     fun start() {
         mutableState.value = FreeHandProvisioningUiState(
             phase = FreeHandProvisioningPhase.RUNNING,
@@ -30,6 +31,7 @@ object FreeHandProvisioningState {
         )
     }
 
+    @Synchronized
     fun appendLog(label: String, rawLine: String) {
         val safeLine = redact(rawLine).take(MAX_LOG_LINE_LENGTH)
         val current = mutableState.value
@@ -38,10 +40,12 @@ object FreeHandProvisioningState {
         )
     }
 
+    @Synchronized
     fun updateMessage(message: String) {
         mutableState.value = mutableState.value.copy(message = redact(message))
     }
 
+    @Synchronized
     fun finish(
         phase: FreeHandProvisioningPhase,
         message: String,
