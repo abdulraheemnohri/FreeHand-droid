@@ -5,6 +5,7 @@ import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,18 +63,18 @@ class LocalRootfsArchiveImporterTest {
         try {
             val destination = File(parent, "rootfs.tar.gz")
             val bytes = ByteArray(4096) { 1 }
-            try {
+            val job = launch {
                 LocalRootfsArchiveImporter().copyAndVerify(
                     ByteArrayInputStream(bytes),
                     destination,
                     sha256(bytes),
                     onProgress = { throw CancellationException("test cancellation") }
                 )
-                throw AssertionError("Expected cancellation")
-            } catch (_: CancellationException) {
-                assertFalse(destination.exists())
-                assertFalse(File(parent, "rootfs.tar.gz.part").exists())
             }
+            job.join()
+            assertTrue(job.isCancelled)
+            assertFalse(destination.exists())
+            assertFalse(File(parent, "rootfs.tar.gz.part").exists())
         } finally {
             parent.deleteRecursively()
         }
