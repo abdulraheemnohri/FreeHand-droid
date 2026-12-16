@@ -50,15 +50,14 @@
 
 ### Debian rootfs
 
-- Workflow run: 49731486083 — successful.
-- Commit: `3d8b2d519ca66fc7246e4ec1a4c0cdada26aa5ef`.
-- Artifact: `debian-bookworm-arm64-rootfs`.
-- Artifact ID: 16968540957.
-- Artifact ZIP size: 27,917,794 bytes.
-- Artifact ZIP digest: `sha256:f175b63f429f4ba78dea3560c504f6b9c64bfd6ff9abd359c2a444c4859d2f86`.
-- Rootfs: Debian 12.15 / Bookworm / ARM64.
-- Rootfs archive SHA-256: `976c00f959d302356815cc509ea8253e6d6fb397be982834fd927ba3453d3d59`.
+- Latest workflow run: 49734531300 — successful, including Android extractor tests against the real archive.
+- Commit: `656f70948f0f62b4a2955f90244c7d4c03103f58`.
+- Artifact: `debian-bookworm-arm64-rootfs`, artifact ID 16969419215.
+- Artifact ZIP size: 27,914,197 bytes; digest: `sha256:5cbadeb717a1bc8f28e297abf626290728d21a04f4e59575f73c631036566b6f`.
+- Debian: 12.15 / Bookworm / ARM64.
+- Rootfs archive SHA-256: `5fdd7148ad74a2fb8a2c181d47c88d43ba59b4c98ac9531c3c82f56139ce7019`.
 - Source image: `debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f`.
+- Archive inspection found 506 symlinks and 2 hardlinks; the Android extractor test successfully extracted and validated the real archive.
 
 ### PRoot-enabled Android build
 
@@ -72,16 +71,16 @@
 - TAR type-flag fix commit: `80a2ea05287c97af4c8d3dbf2c719c51e4ffeeec`.
 - Android validation run: 49732460312 — successful, including unit tests and debug APK upload.
 - Runs 49733365466 / 49733365459 failed on an initial `Extracting` state constructor mismatch; corrected in commit `7079dca0`.
-- Latest validation: Android run 49733872870, PRoot build run 49733872815, and real-rootfs validation run 49733886946 were in progress at last check. Recovery tests and UI wiring have queued Android/PRoot checks 49734097018, 49734072119 and 49734072007.
-- Android run 49733872870 and PRoot run 49733872815 validate commit `9ab692da`; the latest downloader/UI follow-up commits have newer queued/running checks.
+- Android run 49733872870 — successful on commit `9ab692da`, including APK build and unit tests.
+- PRoot-enabled Android run 49733872815 — successful on commit `9ab692da`, including native PRoot/loader build, APK build and unit tests.
+- The latest crash-recovery, provisioning asset and command-plan changes have separate CI runs in progress/queued; verify those before treating the newest source as validated.
 - Earlier queued runs cover intermediate commits; do not treat their artifacts as current.
 
 ## Not yet implemented or qualified
 
-- Added `DebianRootfsRecovery`: on screen entry it reconciles an interrupted download/extraction, removes only app-owned `.part` and staging files, recognizes a fully published Debian rootfs, and preserves invalid published roots for manual recovery. Recovery unit tests cover interrupted staging, invalid roots and valid roots.
 - Configure a permanent, checksum-pinned Debian rootfs download source. The installer UI remains disabled until this is supplied.
-- Real Debian archive extraction test passed in run 49734531300 against the actual Debian 12.15 ARM64 tar.gz, including real symlink and hardlink entries.
-- Complete the Debian rootfs and FreeHand provisioning CI smoke tests; then connect the script to the Android PRoot process supervisor.
+- Complete the corrected Debian ARM64 QEMU FreeHand provisioning smoke test. The first attempt installed prerequisites and verified uv's hash, then failed only because the version check did not allow uv's architecture suffix; the check is fixed and the workflow rerun is queued.
+- Connect bootstrap asset installation and the PRoot command plan to a managed Android process/foreground service.
 - Foreground service/process lifecycle recovery across Android process death.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
 - Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation.
@@ -90,10 +89,9 @@
 
 ## Next actions
 
-1. Verify Android and PRoot CI after the extraction-state constructor fix and latest UI/download changes.
-2. Complete run 49733886946 and inspect real Debian symlink/hardlink compatibility.
-3. Establish a permanent checksum-pinned rootfs download source, then enable the installer UI.
-4. Add durable transaction recovery and complete Android runtime installation.
-5. Provision Debian with the required packages and install upstream FreeHand.
-6. Test the complete flow on physical ARM64 Android hardware.
-7. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
+1. Verify Android/PRoot CI for the latest crash-recovery, bootstrap-asset and command-plan changes.
+2. Complete the corrected Debian ARM64 QEMU provisioning smoke test.
+3. Establish a permanent checksum-pinned rootfs download source or add a verified local-archive import flow.
+4. Connect bootstrap execution to an Android process supervisor and foreground service.
+5. Validate original `freehand web --background` on physical Android ARM64 hardware.
+6. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
