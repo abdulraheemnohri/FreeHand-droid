@@ -31,6 +31,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Validate Debian provisioning script syntax
+        run: bash -n android/app/src/main/assets/bootstrap-freehand.sh
+
       - name: Build Android debug APK
         run: gradle -p android :app:assembleDebug
       - name: Run unit tests
