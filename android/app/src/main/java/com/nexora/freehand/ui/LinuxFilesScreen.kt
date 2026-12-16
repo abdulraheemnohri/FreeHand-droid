@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
@@ -179,6 +180,10 @@ fun LinuxFilesScreen(padding: PaddingValues) {
                             Text(if (entry.directory) "Directory" else "${entry.bytes} bytes", style = MaterialTheme.typography.bodySmall)
                         }
                         if (!entry.directory) TextButton(onClick = { selectedForExport = entry.file; exportPicker.launch(entry.file.name) }) { Text("Export") }
+                        if (!entry.directory) TextButton(onClick = {
+                            selectedForExport = entry.file
+                            exportPicker.launch(entry.file.name)
+                        }) { Text("Export") }
                         TextButton(onClick = { name = entry.file.name; selectedForRename = entry.file; dialog = "rename" }) { Text("Rename") }
                         TextButton(onClick = {
                             runCatching {
