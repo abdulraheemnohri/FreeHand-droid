@@ -34,6 +34,7 @@ class FreeHandServerLauncher(
     suspend fun start(workingDirectory: String = "/root"): FreeHandServerSession =
         withContext(Dispatchers.IO) {
             val stateFile = serverStateFile(rootfs)
+            validateServerStatePath(stateFile)
             val existing = readServerState(stateFile)
             if (existing != null && runCatching { verifyLoopbackServer(existing.address) }.isSuccess) {
                 return@withContext FreeHandServerSession(
@@ -152,6 +153,23 @@ class FreeHandServerLauncher(
 
     private fun serverResponds(address: FreeHandServerAddress): Boolean =
         runCatching { verifyLoopbackServer(address) }.isSuccess
+
+    private fun validateServerStatePath(file: File) {
+        val root = rootfs.toPath().toAbsolutePath().normalize()
+        val target = file.toPath().toAbsolutePath().normalize()
+        require(!Files.isSymbolicLink(root) && Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
+            "A real Debian rootfs directory is required for the FreeHand server state"
+        }
+        require(target.startsWith(root)) { "FreeHand server state path escaped the Debian rootfs" }
+
+        var current = root
+        for (part in root.relativize(target)) {
+            current = current.resolve(part)
+            require(!Files.isSymbolicLink(current)) {
+                "Refusing a guest-controlled symlink in the FreeHand server state path"
+            }
+        }
+    }
 
     private fun readServerState(file: File): ServerState? {
         val path = file.toPath()
