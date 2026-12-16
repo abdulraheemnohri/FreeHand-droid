@@ -30,6 +30,8 @@ internal class VtTerminalEmulator(
     private var column = 0
     private var savedRow = 0
     private var savedColumn = 0
+    private var alternateSavedRow = 0
+    private var alternateSavedColumn = 0
     private var style = Style()
     private var parserState = 0
     private val sequence = StringBuilder()
@@ -244,6 +246,8 @@ internal class VtTerminalEmulator(
 
     private fun enterAlternate() {
         if (alternate != null) return
+        alternateSavedRow = row
+        alternateSavedColumn = column
         alternate = screen
         screen = createScreen(rows, columns)
         row = 0; column = 0
@@ -253,8 +257,8 @@ internal class VtTerminalEmulator(
         val old = alternate ?: return
         screen = old
         alternate = null
-        row = savedRow.coerceIn(0, rows - 1)
-        column = savedColumn.coerceIn(0, columns - 1)
+        row = alternateSavedRow.coerceIn(0, rows - 1)
+        column = alternateSavedColumn.coerceIn(0, columns - 1)
     }
 
     private fun reset() {
