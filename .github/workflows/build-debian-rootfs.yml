@@ -44,15 +44,23 @@ jobs:
           mkdir -p dist
           cid="$(docker create --platform linux/arm64 "$DEBIAN_IMAGE")"
           trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
-          docker export "$cid" --output dist/debian-bookworm-arm64-rootfs.tar
-          test -s dist/debian-bookworm-arm64-rootfs.tar
-          tar -tf dist/debian-bookworm-arm64-rootfs.tar > dist/rootfs-file-list.txt
+          docker export "$cid" --output dist/debian-bookworm-arm64-rootfs.raw.tar
+          test -s dist/debian-bookworm-arm64-rootfs.raw.tar
+          tar -tf dist/debian-bookworm-arm64-rootfs.raw.tar > dist/rootfs-file-list.txt
           grep -E "^[.]?/?etc/debian_version$" dist/rootfs-file-list.txt
           grep -E "(^|/)bin/bash$" dist/rootfs-file-list.txt
           grep -E "(^|/)usr/bin/apt-get$" dist/rootfs-file-list.txt
           grep -E "(^|/)usr/bin/dpkg$" dist/rootfs-file-list.txt
-          tar -xOf dist/debian-bookworm-arm64-rootfs.tar etc/debian_version > dist/debian-version.txt
-          gzip -n -9 dist/debian-bookworm-arm64-rootfs.tar
+          tar -xOf dist/debian-bookworm-arm64-rootfs.raw.tar etc/debian_version > dist/debian-version.txt
+
+          # Docker export metadata can vary between runs. Normalize ordering, timestamps and
+          # ownership while preserving modes, symlinks and hardlinks for a reproducible hash.
+          mkdir -p dist/rootfs
+          tar -xf dist/debian-bookworm-arm64-rootfs.raw.tar -C dist/rootfs
+          tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
+            --format=posix --pax-option=delete=atime,delete=ctime \
+            -C dist/rootfs -cf - . | gzip -n -9 > dist/debian-bookworm-arm64-rootfs.tar.gz
+          rm -rf dist/rootfs dist/debian-bookworm-arm64-rootfs.raw.tar
           sha256sum dist/debian-bookworm-arm64-rootfs.tar.gz > dist/SHA256SUMS
           echo "FREEHAND_DEBIAN_ROOTFS_ARCHIVE=$GITHUB_WORKSPACE/dist/debian-bookworm-arm64-rootfs.tar.gz" >> "$GITHUB_ENV"
           echo "FREEHAND_DEBIAN_ROOTFS_SHA256=$(cut -d' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_ENV"
