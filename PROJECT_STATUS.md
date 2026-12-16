@@ -92,7 +92,7 @@
 
 - Android run 49745642727 — successful: current OAuth popup handling, server lifecycle, symlink verifier, provisioning service, debug APK and unit tests.
 - PRoot-enabled run 49745642763 — successful: native PRoot/loader build, PRoot-enabled APK, unit tests and artifact upload.
-- Android run 49746287605 is revalidating the source after documentation updates.
+- Android run 49746629469 is revalidating the documentation-only updates; the latest code build/test run 49745642727 and PRoot-enabled run 49745642763 both passed.
 - CI validates compilation and unit tests, not execution on a physical Android device.
 ## Not yet implemented or qualified
 
