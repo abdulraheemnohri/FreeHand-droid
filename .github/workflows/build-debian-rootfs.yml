@@ -101,7 +101,8 @@ jobs:
               token=""
               for attempt in {1..450}; do
                 if [ -s /root/.freehand/web.json ]; then
-                  read -r origin token < <(/opt/freehand-src/.venv/bin/python -c '\''import json, urllib.parse; state=json.load(open("/root/.freehand/web.json")); url=urllib.parse.urlsplit(state["url"]); print(url.scheme + "://" + url.netloc, state["token"])'\'')
+                  /opt/freehand-src/.venv/bin/python -c "import json, urllib.parse; s=json.load(open(\"/root/.freehand/web.json\")); u=urllib.parse.urlsplit(s[\"url\"]); print(u.scheme + \"://\" + u.netloc, s[\"token\"])" > /tmp/freehand-server-state.txt
+                  read -r origin token < /tmp/freehand-server-state.txt
                   if [ -n "$origin" ] && curl --fail --silent --show-error --connect-timeout 1 --max-time 2 \
                     -H "Authorization: Bearer $token" "$origin/api/ping" >/tmp/freehand-ping.json; then
                     break
