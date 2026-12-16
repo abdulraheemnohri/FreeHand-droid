@@ -114,12 +114,13 @@ jobs:
           sed -i \
             "s|LDFLAGS  += -ltalloc -Wl,-z,noexecstack|LDFLAGS  += ../../talloc-$TALLOC_VERSION/bin/default/libtalloc.a -Wl,-z,noexecstack|" \
             build/proot/src/GNUmakefile
-          PROOT_UNBUNDLE_LOADER="/nonexistent/freehand-proot" make -C build/proot/src \
+          make -C build/proot/src \
+            PROOT_UNBUNDLE_LOADER="/nonexistent/freehand-proot" \
             CC="$CC" \
             AR="$AR" \
             STRIP="$STRIP" \
             OBJDUMP="$OBJDUMP" \
-            CFLAGS="$OPTFLAGS -DARG_MAX=131072 -I../../talloc-$TALLOC_VERSION" \
+            CFLAGS="$OPTFLAGS -DARG_MAX=131072 -I../../talloc-$TALLOC_VERSION -DPROOT_UNBUNDLE_LOADER=\\\"/nonexistent/freehand-proot\\\"" \
             LDFLAGS="$OPTLDFLAGS ../../talloc-$TALLOC_VERSION/bin/default/libtalloc.a -Wl,-z,noexecstack" \
             V=1 loader proot
 
