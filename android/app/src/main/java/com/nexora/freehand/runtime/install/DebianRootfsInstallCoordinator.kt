@@ -51,7 +51,7 @@ class DebianRootfsInstallCoordinator(
                 }
             }
             context.ensureActive()
-            onState(RootfsInstallState.Extracting)
+            onState(RootfsInstallState.Extracting())
             val installed = extractor.extract(
                 archive = downloaded,
                 destination = rootfsDirectory,
