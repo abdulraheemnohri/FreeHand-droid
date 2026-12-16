@@ -293,6 +293,6 @@ private fun isFreeHandInstalled(rootfs: File): Boolean {
     val manifest = File(rootfs, "var/lib/freehand-droid/freehand-install-manifest.txt")
     val launcher = File(rootfs, "usr/local/bin/freehand")
     return manifest.isFile &&
-        manifest.readText().contains("freehand_commit=09a136c062cfeeb550eeffc3d58883e01315a882") &&
+        manifest.readText().contains("freehand_commit=${FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT}") &&
         launcher.isFile
 }
