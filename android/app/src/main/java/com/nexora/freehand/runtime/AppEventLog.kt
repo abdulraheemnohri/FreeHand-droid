@@ -14,6 +14,7 @@ object AppEventLog {
 
     @Synchronized
     fun append(context: Context, category: String, message: String) {
+        if (!context.getSharedPreferences("app_settings", Context.MODE_PRIVATE).getBoolean("detailed_diagnostics", true)) return
         val file = File(context.filesDir, FILE_NAME)
         file.parentFile?.mkdirs()
         if (file.exists() && file.length() > MAX_BYTES) {
