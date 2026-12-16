@@ -57,8 +57,9 @@ fun SettingsHubScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
+                Text("CONTROL  /  CENTER", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Text("Settings", style = MaterialTheme.typography.headlineLarge)
-                Text("Manage your Linux environment and FreeHand Droid app.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Configure your local Linux workspace, appearance and diagnostics.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item {
                 SettingsEntry("Linux environment", "Debian installation, recovery and provisioning", "Open installer", onInstaller = onOpenInstaller)
@@ -70,8 +71,13 @@ fun SettingsHubScreen(
                 SettingsEntry("Logs & diagnostics", "Installation history and app diagnostic events", "View logs", onInstaller = { page = SettingsPage.LOGS })
             }
             item {
-                Text("Runtime security", style = MaterialTheme.typography.titleMedium)
-                Text("Debian runs in app-private storage through rootless PRoot. PRoot is not a kernel security sandbox. Avoid running untrusted commands or exposing the local FreeHand server to untrusted networks.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("SECURITY  /  LOCAL FIRST", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
+                        Text("Runtime security", style = MaterialTheme.typography.titleMedium)
+                        Text("Debian runs in app-private storage through rootless PRoot. PRoot is not a kernel security sandbox. Avoid running untrusted commands or exposing the local FreeHand server to untrusted networks.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
         SettingsPage.LOGS -> LogsPage(padding) { page = SettingsPage.HOME }
@@ -193,7 +199,7 @@ private fun AppPreferencesPage(padding: PaddingValues, onBack: () -> Unit) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                Text("FreeHand Droid currently follows its dark Material 3 theme. Additional theme modes can be added without changing Linux runtime behaviour.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Midnight interface with cyan and violet accents, layered surfaces, high-contrast controls and rounded panels. Terminal colour themes remain independently configurable from the terminal screen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
