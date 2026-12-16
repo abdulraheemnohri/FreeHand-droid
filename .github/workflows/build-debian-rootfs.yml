@@ -56,11 +56,14 @@ jobs:
           # Docker export metadata can vary between runs. Normalize ordering, timestamps and
           # ownership while preserving modes, symlinks and hardlinks for a reproducible hash.
           mkdir -p dist/rootfs
-          tar -xf dist/debian-bookworm-arm64-rootfs.raw.tar -C dist/rootfs
-          tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
+          # Run as root so the normalization pass retains Debian's numeric ownership and
+          # setuid/setgid/sticky bits. Do not rewrite owners to 0:0.
+          sudo tar --same-owner --same-permissions -xf dist/debian-bookworm-arm64-rootfs.raw.tar -C dist/rootfs
+          sudo tar --sort=name --mtime='@0' --numeric-owner \
             --format=posix --pax-option=delete=atime,delete=ctime \
             -C dist/rootfs -cf - . | gzip -n -9 > dist/debian-bookworm-arm64-rootfs.tar.gz
-          rm -rf dist/rootfs dist/debian-bookworm-arm64-rootfs.raw.tar
+          sudo rm -rf dist/rootfs
+          rm dist/debian-bookworm-arm64-rootfs.raw.tar
           (cd dist && sha256sum debian-bookworm-arm64-rootfs.tar.gz > SHA256SUMS)
           echo "FREEHAND_DEBIAN_ROOTFS_ARCHIVE=$GITHUB_WORKSPACE/dist/debian-bookworm-arm64-rootfs.tar.gz" >> "$GITHUB_ENV"
           echo "FREEHAND_DEBIAN_ROOTFS_SHA256=$(cut -d' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_ENV"
