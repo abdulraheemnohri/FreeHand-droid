@@ -52,7 +52,11 @@ class SafeTarGzExtractorTest {
         val destination = File(archive.parentFile, "rootfs")
         val root = SafeTarGzExtractor().extract(archive, destination, hash)
         assertTrue(File(root, "etc/debian_version").readText().contains("12.15"))
-        assertTrue(File(root, "usr/bin/bash").canExecute())
+        val bash = File(root, "usr/bin/bash")
+        assertTrue(bash.isFile)
+        if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+            assertTrue(bash.canExecute())
+        }
         assertTrue(File(root, "usr/bin/apt-get").isFile)
         assertTrue(File(root, "usr/bin/dpkg").isFile)
     }
