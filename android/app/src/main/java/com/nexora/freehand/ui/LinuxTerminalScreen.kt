@@ -154,6 +154,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
         val line = command
         if (line.isBlank()) return
         command = ""
+        if (commandHistory.lastOrNull() != line) commandHistory = (commandHistory + line).takeLast(30)
         service?.send("$line\n")
     }
 
