@@ -61,7 +61,7 @@ jobs:
             --format=posix --pax-option=delete=atime,delete=ctime \
             -C dist/rootfs -cf - . | gzip -n -9 > dist/debian-bookworm-arm64-rootfs.tar.gz
           rm -rf dist/rootfs dist/debian-bookworm-arm64-rootfs.raw.tar
-          sha256sum dist/debian-bookworm-arm64-rootfs.tar.gz > dist/SHA256SUMS
+          (cd dist && sha256sum debian-bookworm-arm64-rootfs.tar.gz > SHA256SUMS)
           echo "FREEHAND_DEBIAN_ROOTFS_ARCHIVE=$GITHUB_WORKSPACE/dist/debian-bookworm-arm64-rootfs.tar.gz" >> "$GITHUB_ENV"
           echo "FREEHAND_DEBIAN_ROOTFS_SHA256=$(cut -d' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_ENV"
           {
@@ -89,7 +89,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sha256sum --check dist/SHA256SUMS
+          (cd dist && sha256sum --check SHA256SUMS)
           tar -tzf dist/debian-bookworm-arm64-rootfs.tar.gz >/dev/null
           grep -q "^architecture=arm64$" dist/rootfs-manifest.txt
           grep -q "^suite=bookworm$" dist/rootfs-manifest.txt
