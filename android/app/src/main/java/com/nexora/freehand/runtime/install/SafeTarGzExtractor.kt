@@ -23,7 +23,9 @@ class SafeTarGzExtractor {
         expectedSha256: String,
         maxArchiveBytes: Long = DEFAULT_MAX_ARCHIVE_BYTES,
         maxEntries: Int = DEFAULT_MAX_ENTRIES,
-        maxExpandedBytes: Long = DEFAULT_MAX_EXPANDED_BYTES
+        maxExpandedBytes: Long = DEFAULT_MAX_EXPANDED_BYTES,
+        checkActive: () -> Unit = {},
+        onProgress: (ExtractionProgress) -> Unit = {}
     ): File {
         require(archive.isFile) { "Rootfs archive does not exist" }
         require(archive.length() in 1..maxArchiveBytes) { "Rootfs archive exceeds size limit" }
@@ -42,7 +44,8 @@ class SafeTarGzExtractor {
         val staging = parent.resolve(".${target.fileName}.staging-${UUID.randomUUID()}")
         Files.createDirectory(staging)
         try {
-            extractInto(archive, staging, maxEntries, maxExpandedBytes)
+            extractInto(archive, staging, maxEntries, maxExpandedBytes, checkActive, onProgress)
+            checkActive()
             validateDebianRoot(staging)
             try {
                 Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE)
@@ -56,7 +59,14 @@ class SafeTarGzExtractor {
         }
     }
 
-    private fun extractInto(archive: File, root: Path, maxEntries: Int, maxExpandedBytes: Long) {
+    private fun extractInto(
+        archive: File,
+        root: Path,
+        maxEntries: Int,
+        maxExpandedBytes: Long,
+        checkActive: () -> Unit,
+        onProgress: (ExtractionProgress) -> Unit
+    ) {
         val explicit = HashSet<String>()
         val hardLinks = ArrayList<Pair<Path, String>>()
         val symbolicLinks = ArrayList<Pair<Path, String>>()
@@ -69,8 +79,10 @@ class SafeTarGzExtractor {
             GZIPInputStream(BufferedInputStream(FileInputStream(archive)), BUFFER_SIZE)
         ).use { tar ->
             while (true) {
+                checkActive()
                 val entry = tar.nextTarEntry ?: break
                 entryCount++
+                onProgress(ExtractionProgress(entryCount, maxEntries, expanded, maxExpandedBytes))
                 require(entryCount <= maxEntries) { "Rootfs contains too many entries" }
                 val relative = normalizeEntryName(entry.name)
                 if (relative.isEmpty()) {
@@ -99,6 +111,7 @@ class SafeTarGzExtractor {
                         Files.newOutputStream(output).use { out ->
                             val buffer = ByteArray(BUFFER_SIZE)
                             while (true) {
+                                checkActive()
                                 val count = tar.read(buffer)
                                 if (count < 0) break
                                 copied += count
@@ -107,6 +120,7 @@ class SafeTarGzExtractor {
                                     "Rootfs expanded size limit exceeded"
                                 }
                                 out.write(buffer, 0, count)
+                                onProgress(ExtractionProgress(entryCount, maxEntries, expanded, maxExpandedBytes))
                             }
                         }
                         require(copied == entry.size) { "Truncated tar entry: $relative" }
@@ -128,6 +142,7 @@ class SafeTarGzExtractor {
         }
 
         hardLinks.forEach { (link, targetName) ->
+            checkActive()
             ensureDirectoryTree(root, link.parent)
             require(!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) { "Duplicate hardlink path" }
             val source = resolveHardLinkTarget(root, targetName)
@@ -136,13 +151,14 @@ class SafeTarGzExtractor {
             Files.createLink(link, source)
         }
         symbolicLinks.forEach { (link, targetName) ->
+            checkActive()
             ensureDirectoryTree(root, link.parent)
             require(!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) { "Duplicate symlink path" }
             Files.createSymbolicLink(link, java.nio.file.Paths.get(targetName))
         }
-        fileModes.forEach { (path, mode) -> applyMode(path, mode) }
+        fileModes.forEach { (path, mode) -> checkActive(); applyMode(path, mode) }
         directoryModes.sortedByDescending { it.first.nameCount }
-            .forEach { (path, mode) -> applyMode(path, mode) }
+            .forEach { (path, mode) -> checkActive(); applyMode(path, mode) }
     }
 
     private fun normalizeEntryName(raw: String): String {
@@ -262,3 +278,11 @@ class SafeTarGzExtractor {
         const val MAX_PATH_DEPTH = 128
     }
 }
+
+/** Progress is approximate while the archive is streamed and exact for completed entries. */
+data class ExtractionProgress(
+    val entriesProcessed: Int,
+    val maximumEntries: Int,
+    val expandedBytes: Long,
+    val maximumExpandedBytes: Long
+)
