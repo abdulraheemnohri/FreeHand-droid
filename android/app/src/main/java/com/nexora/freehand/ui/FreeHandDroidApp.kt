@@ -84,10 +84,9 @@ fun FreeHandDroidApp() {
             Destination.FREEHAND -> FreeHandScreen(padding, activeServerSession) {
                 activeServerSession = it
             }
-            Destination.SETTINGS -> InformationScreen(
-                padding, "Runtime settings",
-                "Target: Debian ARM64 · Rootless PRoot · No desktop environment. " +
-                    "Runtime downloads will be checksum-verified before extraction."
+            Destination.SETTINGS -> DebianInstallerScreen(
+                padding = padding,
+                artifact = null
             )
         }
     }
