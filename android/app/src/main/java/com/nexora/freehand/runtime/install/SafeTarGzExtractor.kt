@@ -5,6 +5,7 @@ import org.apache.commons.compress.archivers.tar.TarConstants
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -15,7 +16,9 @@ import java.util.UUID
 import java.util.zip.GZIPInputStream
 
 /** Safely extracts a checksum-pinned Debian tar.gz into a new app-private directory. */
-class SafeTarGzExtractor {
+class SafeTarGzExtractor(
+    private val hardLinkCreator: (Path, Path) -> Unit = { link, source -> Files.createLink(link, source); Unit }
+) {
     fun extract(
         archive: File,
         destination: File,
@@ -155,7 +158,48 @@ class SafeTarGzExtractor {
             val source = resolveHardLinkTarget(root, targetName)
             require(Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS) &&
                 !Files.isSymbolicLink(source)) { "Hardlink target is not a regular file" }
-            Files.createLink(link, source)
+            try {
+                hardLinkCreator(link, source)
+            } catch (failure: IOException) {
+                // Some Android app-private filesystems reject hard links even when both
+                // paths are on the same volume. A byte-for-byte regular-file copy is a
+                // safe semantic fallback for Debian package files.
+                require(!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) {
+                    "Hardlink destination already exists: $link"
+                }
+                val copyBytes = Files.size(source)
+                require(expanded <= maxExpandedBytes - copyBytes) {
+                    "Rootfs expanded size limit exceeded while materializing hardlink"
+                }
+                Files.copy(source, link, StandardCopyOption.COPY_ATTRIBUTES)
+                val sourceMode = Files.getAttribute(source, "unix:mode", LinkOption.NOFOLLOW_LINKS) as? Int
+                if (sourceMode != null) applyMode(link, sourceMode)
+                expanded += copyBytes
+            } catch (failure: UnsupportedOperationException) {
+                require(!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) {
+                    "Hardlink destination already exists: $link"
+                }
+                val copyBytes = Files.size(source)
+                require(expanded <= maxExpandedBytes - copyBytes) {
+                    "Rootfs expanded size limit exceeded while materializing hardlink"
+                }
+                Files.copy(source, link, StandardCopyOption.COPY_ATTRIBUTES)
+                val sourceMode = Files.getAttribute(source, "unix:mode", LinkOption.NOFOLLOW_LINKS) as? Int
+                if (sourceMode != null) applyMode(link, sourceMode)
+                expanded += copyBytes
+            } catch (failure: SecurityException) {
+                require(!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) {
+                    "Hardlink destination already exists: $link"
+                }
+                val copyBytes = Files.size(source)
+                require(expanded <= maxExpandedBytes - copyBytes) {
+                    "Rootfs expanded size limit exceeded while materializing hardlink"
+                }
+                Files.copy(source, link, StandardCopyOption.COPY_ATTRIBUTES)
+                val sourceMode = Files.getAttribute(source, "unix:mode", LinkOption.NOFOLLOW_LINKS) as? Int
+                if (sourceMode != null) applyMode(link, sourceMode)
+                expanded += copyBytes
+            }
         }
         symbolicLinks.forEach { (link, targetName) ->
             checkActive()
