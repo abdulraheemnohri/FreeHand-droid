@@ -31,10 +31,12 @@ import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.nexora.freehand.runtime.FreeHandServerSession
 
 private enum class Destination(val label: String) {
     HOME("Home"), TERMINAL("Terminal"), FILES("Files"), FREEHAND("FreeHand"), SETTINGS("Settings")
@@ -44,6 +46,7 @@ private enum class Destination(val label: String) {
 @Composable
 fun FreeHandDroidApp() {
     var selected by remember { mutableIntStateOf(0) }
+    var activeServerSession by remember { mutableStateOf<FreeHandServerSession?>(null) }
     val destination = Destination.entries[selected]
 
     Scaffold(
@@ -79,11 +82,9 @@ fun FreeHandDroidApp() {
                 padding, "Linux Files",
                 "The file browser will expose the Debian filesystem and user-approved shared folders."
             )
-            Destination.FREEHAND -> InformationScreen(
-                padding, "Original FreeHand",
-                "FreeHand will be installed from the upstream source inside Debian. " +
-                    "Its agent code, prompts, tools and behavior remain untouched."
-            )
+            Destination.FREEHAND -> FreeHandScreen(padding, activeServerSession) {
+                activeServerSession = it
+            }
             Destination.SETTINGS -> InformationScreen(
                 padding, "Runtime settings",
                 "Target: Debian ARM64 · Rootless PRoot · No desktop environment. " +
