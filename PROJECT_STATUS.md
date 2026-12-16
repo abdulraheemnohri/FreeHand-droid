@@ -49,6 +49,7 @@
 - Added `AndroidNetworkConfigWriter` to populate Debian DNS, hosts and hostname files from Android's active network before provisioning and FreeHand server startup.
 - Added unit tests for provisioning log redaction and bounded log history.
 - Added `FreeHandInstallVerifier` so Android validates the install manifest and CLI launcher without following guest-controlled symlinks; tests cover symlinked manifest parents and launchers.
+- Automatic FreeHand provisioning now starts after Debian rootfs validation and PRoot availability; app startup routes back to Settings when FreeHand is missing so interrupted first-run setup resumes. The pinned upstream commit, uv checksum, CLI smoke test and manifest verifier remain enforced. Cancellation/failure does not loop; Settings exposes an explicit retry, and an already verified installation is not downloaded again.
 - Serialized concurrent stdout/stderr log updates and made process cleanup wait after forced termination.
 - Pinned third-party GitHub Actions to immutable commit SHAs and added workflow concurrency cancellation.
 - Review fix: generic `token=` URL parameters and quoted JSON token fields are now redacted from provisioning logs.
