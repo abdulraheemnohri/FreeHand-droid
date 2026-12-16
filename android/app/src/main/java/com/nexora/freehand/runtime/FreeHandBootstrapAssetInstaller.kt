@@ -15,9 +15,11 @@ class FreeHandBootstrapAssetInstaller {
 
     /** Copies the APK-packaged script into Debian without following guest-controlled symlinks. */
     fun install(input: InputStream, rootfs: File): File {
-        require(rootfs.isDirectory && File(rootfs, "etc/debian_version").isFile) {
-            "A Debian rootfs is required before installing the bootstrap script"
-        }
+        require(
+            !Files.isSymbolicLink(rootfs.toPath()) &&
+                Files.isDirectory(rootfs.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+                Files.isRegularFile(rootfs.toPath().resolve("etc/debian_version"), LinkOption.NOFOLLOW_LINKS)
+        ) { "A Debian rootfs is required before installing the bootstrap script" }
         val root = rootfs.canonicalFile.toPath()
         val tmpDirectory = root.resolve("tmp")
         Files.createDirectories(tmpDirectory)
@@ -28,6 +30,7 @@ class FreeHandBootstrapAssetInstaller {
         val destination = tmpDirectory.resolve(ASSET_GUEST_NAME)
         val temporary = tmpDirectory.resolve(".$ASSET_GUEST_NAME.part")
         try {
+            Files.deleteIfExists(temporary)
             FileOutputStream(temporary.toFile()).use { output ->
                 val buffer = ByteArray(BUFFER_SIZE)
                 var copied = 0L
