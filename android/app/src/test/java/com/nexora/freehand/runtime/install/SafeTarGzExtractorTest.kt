@@ -11,6 +11,7 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.zip.GZIPOutputStream
+import java.util.concurrent.CancellationException
 
 class SafeTarGzExtractorTest {
     @Test
@@ -69,6 +70,27 @@ class SafeTarGzExtractorTest {
                 assertFalse(destination.exists())
             }
         }
+
+    @Test
+    fun cancellationRemovesStagingAndDoesNotPublishRootfs() = withArchive(validEntries()) { archive, hash ->
+        val destination = File(archive.parentFile, "rootfs")
+        var checks = 0
+        try {
+            SafeTarGzExtractor().extract(
+                archive = archive,
+                destination = destination,
+                expectedSha256 = hash,
+                checkActive = {
+                    checks++
+                    if (checks >= 3) throw CancellationException("test cancellation")
+                }
+            )
+            throw AssertionError("Expected cancellation")
+        } catch (_: CancellationException) {
+            assertFalse(destination.exists())
+            assertTrue(archive.parentFile.listFiles().orEmpty().none { it.name.startsWith(".rootfs.staging-") })
+        }
+    }
 
     @Test
     fun rejectsDeviceNodes() = withArchive(validEntries() + device("dev/fake")) { archive, hash ->
