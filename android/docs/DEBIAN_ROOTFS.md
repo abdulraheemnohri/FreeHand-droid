@@ -26,6 +26,11 @@ Run **Actions → Build Debian ARM64 rootfs → Run workflow** on
 `feature/android-linux-runtime`. Successful runs upload `debian-bookworm-arm64-rootfs` for
 30 days. The archive and manifest must be treated as a matched pair. The Android installer must verify SHA-256 before extracting any bytes. If no permanent download source is configured, the user can download the Actions artifact, extract the ZIP, choose the `.tar.gz` file in the app, and let the app verify the pinned archive hash before installation.
 
+The build normalizes archive entry order, timestamps and numeric ownership while preserving modes,
+symlinks and hardlinks, then uses `gzip -n`. This makes the rootfs archive hash reproducible across
+builds from the pinned image. The app's local importer is size-bounded, cancellation-aware and
+publishes the cached archive only after its SHA-256 matches the pinned descriptor.
+
 ## Extraction security requirements
 
 The rootfs contains symlinks, hardlinks, executable files and directory metadata. Do not use
@@ -47,7 +52,7 @@ and decompression bombs.
 
 ## Runtime provisioning
 
-The base image is intentionally minimal. The pinned provisioning script installs certificates, curl, git and other required packages using Debian APT, downloads a hash-pinned uv ARM64 binary, installs managed Python 3.12, and installs the unmodified Microsoft FreeHand source at a pinned Git commit. A Debian ARM64 QEMU smoke test completed successfully; the same script still needs to be executed through PRoot on a physical Android device.
+The base image is intentionally minimal. The pinned provisioning script installs certificates, curl, git and other required packages using Debian APT, downloads a hash-pinned uv ARM64 binary, installs managed Python 3.12, and installs the unmodified Microsoft FreeHand source at a pinned Git commit. A Debian ARM64 QEMU smoke test completed successfully in CI run 49735059221, including the pinned uv archive verification, installation of the pinned upstream FreeHand commit and `freehand --help`. The same script still needs to be executed through PRoot on a physical Android device.
 
 ## Provenance
 
