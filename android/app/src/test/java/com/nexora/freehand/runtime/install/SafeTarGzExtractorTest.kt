@@ -5,6 +5,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.archivers.tar.TarConstants
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import java.io.File
 import java.io.FileOutputStream
@@ -57,7 +58,8 @@ class SafeTarGzExtractorTest {
     }
 
     @Test
-    fun preservesStickySetuidAndSetgidModeBits() =
+    fun preservesStickySetuidAndSetgidModeBits() {
+        assumeFalse(System.getProperty("os.name").startsWith("Windows", ignoreCase = true))
         withArchive(
             validEntries() + directory("tmp", Integer.parseInt("1777", 8)) +
                 regular("usr/bin/suid-demo", "suid", Integer.parseInt("4755", 8)) +
@@ -75,6 +77,7 @@ class SafeTarGzExtractorTest {
             assertEquals(Integer.parseInt("4755", 8), suidMode and 0xFFF)
             assertEquals(Integer.parseInt("2755", 8), sgidMode and 0xFFF)
         }
+    }
 
     @Test
     fun checksumMismatchDoesNotPublishRootfs() = withArchive(validEntries()) { archive, _ ->
