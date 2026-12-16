@@ -74,6 +74,7 @@ class SafeTarGzExtractor {
         val fileModes = ArrayList<Pair<Path, Int>>()
         var entryCount = 0
         var expanded = 0L
+        var lastProgressBytes = 0L
 
         TarArchiveInputStream(
             GZIPInputStream(BufferedInputStream(FileInputStream(archive)), BUFFER_SIZE)
@@ -120,7 +121,10 @@ class SafeTarGzExtractor {
                                     "Rootfs expanded size limit exceeded"
                                 }
                                 out.write(buffer, 0, count)
-                                onProgress(ExtractionProgress(entryCount, maxEntries, expanded, maxExpandedBytes))
+                                if (expanded - lastProgressBytes >= PROGRESS_INTERVAL_BYTES) {
+                                    lastProgressBytes = expanded
+                                    onProgress(ExtractionProgress(entryCount, maxEntries, expanded, maxExpandedBytes))
+                                }
                             }
                         }
                         require(copied == entry.size) { "Truncated tar entry: $relative" }
@@ -271,6 +275,7 @@ class SafeTarGzExtractor {
 
     private companion object {
         const val BUFFER_SIZE = 32 * 1024
+        const val PROGRESS_INTERVAL_BYTES = 4L * 1024 * 1024
         const val DEFAULT_MAX_ARCHIVE_BYTES = 2L * 1024 * 1024 * 1024
         const val DEFAULT_MAX_ENTRIES = 200_000
         const val DEFAULT_MAX_EXPANDED_BYTES = 8L * 1024 * 1024 * 1024
