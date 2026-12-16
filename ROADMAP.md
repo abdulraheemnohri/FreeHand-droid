@@ -2,7 +2,8 @@
 
 - [x] Milestone 1: isolated Android app foundation and honest runtime status.
 - [x] Milestone 1a: repair Android SDK CI configuration and add integrity-safe artifact primitives.
-- [ ] Milestone 2: build and qualify an ARM64 PRoot executable plus companion loader from pinned source.
+- [x] Milestone 2a: add a pinned Android ARM64 PRoot build workflow.
+- [ ] Milestone 2b: run and qualify the PRoot executable and companion loader on Android ARM64.
 - [ ] Milestone 3: produce and verify a Debian ARM64 rootfs artifact.
 - [ ] Milestone 4: Android runtime installer and process supervisor.
 - [ ] Milestone 5: interactive PTY terminal and Linux file browser.
