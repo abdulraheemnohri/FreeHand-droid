@@ -49,9 +49,10 @@ fun FreeHandScreen(
     }
     val launcher = remember(rootfs, paths, context) {
         FreeHandServerLauncher(
-            ProotProcessSupervisor(paths, rootfs) {
+            supervisor = ProotProcessSupervisor(paths, rootfs) {
                 AndroidNetworkConfigWriter(context).configure(rootfs)
-            }
+            },
+            rootfs = rootfs
         )
     }
     val scope = rememberCoroutineScope()
