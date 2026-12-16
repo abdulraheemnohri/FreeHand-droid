@@ -53,7 +53,8 @@ static char **copy_environment(const char *loader_path) {
     if (result == NULL) return NULL;
     size_t out = 0;
     for (char **entry = environ; entry != NULL && *entry != NULL; entry++) {
-        if (strncmp(*entry, "PROOT_LOADER=", 13) == 0 ||\n            strncmp(*entry, "LD_PRELOAD=", 11) == 0) continue;
+        if (strncmp(*entry, "PROOT_LOADER=", 13) == 0 ||
+            strncmp(*entry, "LD_PRELOAD=", 11) == 0) continue;
         result[out] = strdup(*entry);
         if (result[out] == NULL) goto fail;
         out++;
