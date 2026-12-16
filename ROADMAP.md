@@ -6,8 +6,9 @@
 - [ ] Milestone 2b: qualify the PRoot executable and companion loader on physical Android ARM64.
 - [x] Milestone 3a: pin official Debian Bookworm ARM64 image source and export a rootfs artifact in CI.
 - [x] Milestone 3b: verify Debian metadata, APT, dpkg, Bash, archive SHA-256 and provenance in CI.
-- [x] Milestone 3c: add a staged checksum-verifying tar.gz extractor with path/link/special-file protections and unit tests (CI qualification pending).
-- [ ] Milestone 3d: wire rootfs download, installation progress, cancellation, free-space preflight and recovery into Android.
+- [x] Milestone 3c: add a staged checksum-verifying tar.gz extractor with path/link/special-file protections and unit tests (latest CI qualification pending).
+- [x] Milestone 3d-foundation: add download/install coordinator with free-space preflight, verified-download progress, state callbacks and failure/cancellation cleanup (not yet connected to Compose; cancellation during extraction remains to be implemented).
+- [ ] Milestone 3d: connect installer coordinator to Compose UI, persistent recovery, cooperative extraction cancellation and real archive validation.
 - [ ] Milestone 4: runtime service/process supervisor and lifecycle recovery.
 - [ ] Milestone 5: interactive PTY terminal and Linux file browser.
 - [ ] Milestone 6: provision Debian packages and install upstream FreeHand without modifying its source.
