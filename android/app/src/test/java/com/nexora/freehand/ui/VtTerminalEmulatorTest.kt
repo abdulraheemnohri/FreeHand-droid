@@ -63,5 +63,5 @@ class VtTerminalEmulatorTest {
         vt.feed("\\u001b[2;4r\\u001b[4;1H\\n")
         val lines = vt.snapshot().lines
         assertEquals("one", lines[0].takeWhile { it.char != ' ' }.joinToString("") { it.char.toString() })
-        assertEquals("three", lines[2].takeWhile { it.char != ' ' }.joinToString("") { it.char.toString() })
+        assertEquals("three", lines[1].takeWhile { it.char != ' ' }.joinToString("") { it.char.toString() })
     }
