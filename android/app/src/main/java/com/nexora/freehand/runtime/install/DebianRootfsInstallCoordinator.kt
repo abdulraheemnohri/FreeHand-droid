@@ -68,7 +68,6 @@ class DebianRootfsInstallCoordinator(
                     )
                 }
             )
-            context.ensureActive()
             published = true
             onState(RootfsInstallState.Installed(installed))
             downloaded.delete()
