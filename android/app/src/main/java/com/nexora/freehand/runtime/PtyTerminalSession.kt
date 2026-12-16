@@ -24,6 +24,8 @@ class PtyTerminalSession private constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutableOutput = MutableStateFlow("")
     val output: StateFlow<String> = mutableOutput.asStateFlow()
+    private val mutableRunning = MutableStateFlow(true)
+    val running: StateFlow<Boolean> = mutableRunning.asStateFlow()
 
     init {
         NativePty.resize(handle.masterFd, DEFAULT_COLUMNS, DEFAULT_ROWS)
@@ -40,6 +42,7 @@ class PtyTerminalSession private constructor(
             } catch (_: Exception) {
                 // Closing the PTY is the normal way to end the blocking reader.
             } finally {
+                mutableRunning.value = false
                 mutableOutput.value = mutableOutput.value.takeLast(MAX_OUTPUT_CHARS)
             }
         }
@@ -66,6 +69,7 @@ class PtyTerminalSession private constructor(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        mutableRunning.value = false
         Thread({
             try {
                 NativePty.terminate(handle.pid)
