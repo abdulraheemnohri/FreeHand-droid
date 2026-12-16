@@ -164,13 +164,8 @@ class FreeHandProvisioningService : Service() {
             File(rootfs, "usr/bin/apt-get").isFile &&
             File(rootfs, "usr/bin/dpkg").isFile
 
-    private fun isFreeHandInstalled(rootfs: File): Boolean {
-        val manifest = File(rootfs, "var/lib/freehand-droid/freehand-install-manifest.txt")
-        val cli = File(rootfs, "usr/local/bin/freehand")
-        return manifest.isFile &&
-            manifest.readText().contains("freehand_commit=$EXPECTED_FREEHAND_COMMIT") &&
-            cli.isFile
-    }
+    private fun isFreeHandInstalled(rootfs: File): Boolean =
+        FreeHandInstallVerifier.isInstalled(rootfs, EXPECTED_FREEHAND_COMMIT)
 
     private fun terminate(process: Process) {
         if (!process.isAlive) return
