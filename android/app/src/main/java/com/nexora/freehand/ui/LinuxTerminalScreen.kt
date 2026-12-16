@@ -267,6 +267,27 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
             TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[H") }) { Text("Home") }
             TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[F") }) { Text("End") }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("F1" to "\u001bOP", "F2" to "\u001bOQ", "F3" to "\u001bOR", "F4" to "\u001bOS").forEach { (label, sequence) ->
+                TextButton(enabled = sessionRunning, onClick = { sendControl(sequence) }) { Text(label) }
+            }
+            listOf("F5" to "\u001b[15~", "F6" to "\u001b[17~", "F7" to "\u001b[18~", "F8" to "\u001b[19~").forEach { (label, sequence) ->
+                TextButton(enabled = sessionRunning, onClick = { sendControl(sequence) }) { Text(label) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("F9" to "\u001b[20~", "F10" to "\u001b[21~", "F11" to "\u001b[23~", "F12" to "\u001b[24~").forEach { (label, sequence) ->
+                TextButton(enabled = sessionRunning, onClick = { sendControl(sequence) }) { Text(label) }
+            }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[5~") }) { Text("PgUp") }
+            TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[6~") }) { Text("PgDn") }
+        }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Font", style = MaterialTheme.typography.labelMedium)
+            Slider(value = fontScale, onValueChange = { fontScale = it; terminalPrefs.edit().putFloat("font_scale", it).apply() }, valueRange = 0.75f..1.5f, modifier = Modifier.weight(1f))
+            Text((fontScale * 100).toInt().toString() + "%", style = MaterialTheme.typography.labelSmall)
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(enabled = sessionRunning, onClick = { service?.interrupt() }) { Text("Ctrl+C") }
             TextButton(enabled = sessionRunning, onClick = { sendControl("\u0004") }) { Text("Ctrl+D") }
