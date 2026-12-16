@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +71,8 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
     val emulator = remember { VtTerminalEmulator() }
     var screenVersion by remember { mutableStateOf(0) }
     val density = LocalDensity.current
+    val terminalPrefs = remember(context) { context.getSharedPreferences("terminal_settings", Context.MODE_PRIVATE) }
+    var fontScale by remember { mutableStateOf(terminalPrefs.getFloat("font_scale", 1f).coerceIn(0.75f, 1.5f)) }
 
     DisposableEffect(context) {
         val connection = object : ServiceConnection {
@@ -200,7 +203,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
                     .verticalScroll(rememberScrollState()),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize * fontScale)
             )
         }
 
