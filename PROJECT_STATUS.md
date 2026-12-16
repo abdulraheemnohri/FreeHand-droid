@@ -42,7 +42,8 @@
 - Download and extraction progress callbacks are throttled to avoid excessive UI and preference updates.
 - The UI intentionally disables installation until a permanent checksum-pinned artifact descriptor is configured; no temporary Actions URL is embedded.
 - Added a Debian ARM64 provisioning script that installs a hash-pinned uv binary and the unmodified upstream FreeHand at a pinned Git commit; validates `freehand --help` and writes a non-secret install manifest.
-- Added CI shell syntax validation and a Debian ARM64 QEMU smoke-test step for the pinned FreeHand provisioning script.
+- Added CI shell syntax validation. The first QEMU smoke test successfully installed Debian prerequisites and verified/downloaded uv, then exposed an overly strict uv version-string check; the check now accepts the architecture suffix and a rerun is pending.
+- Added safe asset copying into Debian `/tmp` and a PRoot command-plan builder for executing the packaged bootstrap script.
 - No files under `src/freehand/` were changed.
 
 ## Verified CI artifacts
@@ -79,7 +80,7 @@
 
 - Added `DebianRootfsRecovery`: on screen entry it reconciles an interrupted download/extraction, removes only app-owned `.part` and staging files, recognizes a fully published Debian rootfs, and preserves invalid published roots for manual recovery. Recovery unit tests cover interrupted staging, invalid roots and valid roots.
 - Configure a permanent, checksum-pinned Debian rootfs download source. The installer UI remains disabled until this is supplied.
-- Real Debian archive extraction test has been added to the rootfs build workflow; run 49733886946 is the first execution. Its result must pass before claiming real archive compatibility.
+- Real Debian archive extraction test passed in run 49734531300 against the actual Debian 12.15 ARM64 tar.gz, including real symlink and hardlink entries.
 - Complete the Debian rootfs and FreeHand provisioning CI smoke tests; then connect the script to the Android PRoot process supervisor.
 - Foreground service/process lifecycle recovery across Android process death.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
