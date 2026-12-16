@@ -46,7 +46,9 @@ class FreeHandProvisioningService : Service() {
                 cancelRequested.set(true)
                 FreeHandProvisioningState.updateMessage("Stopping FreeHand installation…")
                 updateNotification("Stopping FreeHand installation…")
-                activeProcess?.destroy()
+                activeProcess?.let { process ->
+                    serviceScope.launch { terminate(process) }
+                }
                 return START_NOT_STICKY
             }
             ACTION_START -> {
