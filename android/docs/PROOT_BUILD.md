@@ -15,21 +15,37 @@ unverified executable.
 - Target ABI: arm64-v8a / aarch64
 
 The build workflow checks out the exact PRoot source commit, verifies the talloc source archive,
-cross-compiles both for Android ARM64, packages the PRoot executable and companion loader, and
-produces SHA-256 manifests plus build provenance.
+cross-compiles both for Android ARM64, and builds the PRoot executable with an external companion
+loader. The external-loader build avoids embedding a generated loader through objcopy and is
+required for the Android W^X packaging strategy.
 
-A narrow build-time compatibility include is applied to the temporary PRoot checkout when needed;
-it does not modify the FreeHand source tree or any committed PRoot source.
+The Android APK packages these two files under jniLibs/arm64-v8a:
+
+- libproot.so — the PRoot executable (ELF executable, packaged in the native-library directory).
+- libproot-loader.so — the companion ELF loader used through PROOT_LOADER.
+
+They are extracted by Android into ApplicationInfo.nativeLibraryDir. The app launches PRoot from
+that read-only native-library directory instead of attempting to execute downloaded files from
+its writable files directory.
+
+The build also creates a standalone runtime ZIP with SHA-256 manifests, license notices and build
+provenance. The Android APK and the runtime ZIP are uploaded as one Actions artifact.
 
 ## Run the workflow
 
 Open the repository's Actions tab, select "Build Android PRoot ARM64", then choose Run workflow.
-The output is a 30-day workflow artifact named proot-android-arm64.
+The workflow also validates changes to the Android app and this build configuration on the
+feature branch.
 
-The artifact is not yet a production release and is not automatically installed by the Android app.
-Before integration, qualify the executable on an ARM64 Android device and pin the resulting package
-digest in the app's runtime artifact catalog.
+The output artifact includes the debug APK and proot-arm64.zip. This is a development artifact,
+not a production release. It still requires execution testing on a physical ARM64 Android device.
+
+## Loader handoff
+
+At launch the Android process supervisor sets PROOT_LOADER to the extracted libproot-loader.so
+path and removes LD_PRELOAD. The environment variable takes precedence over the build-time fallback
+path embedded in PRoot.
 
 ## License notices
 
-The package includes the PRoot and talloc license texts. Preserve them with any redistribution.
+The runtime package includes the PRoot and talloc license texts. Preserve them with any redistribution.
