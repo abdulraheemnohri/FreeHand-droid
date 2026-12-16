@@ -119,6 +119,12 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
             DebianRootfsRecovery().recover(rootfs, archive)
         }
         rootfsValid = recovery.status == RootfsRecoveryStatus.INSTALLED
+        if (rootfsValid && isFreeHandInstalled(rootfs)) {
+            FreeHandProvisioningState.finish(
+                FreeHandProvisioningPhase.SUCCEEDED,
+                "Original FreeHand is installed at the pinned upstream commit."
+            )
+        }
         state = when (recovery.status) {
             RootfsRecoveryStatus.INSTALLED -> "Debian rootfs validation passed. Interrupted temporary files were reconciled."
             RootfsRecoveryStatus.NOT_INSTALLED -> "No Debian rootfs is installed. Interrupted temporary files were cleaned."
