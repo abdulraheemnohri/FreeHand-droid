@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,12 +24,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.nexora.freehand.runtime.install.DebianRootfsInstallCoordinator
+import com.nexora.freehand.runtime.install.DebianRootfsRecovery
+import com.nexora.freehand.runtime.install.RootfsRecoveryStatus
 import com.nexora.freehand.runtime.install.RootfsInstallState
 import com.nexora.freehand.runtime.install.VerifiedArtifact
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
@@ -38,12 +43,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
     val coordinator = remember { DebianRootfsInstallCoordinator() }
     val scope = rememberCoroutineScope()
     val preferences = remember(context) { context.getSharedPreferences("debian_installer", android.content.Context.MODE_PRIVATE) }
-    val rootfsValid = remember(rootfs) {
-        File(rootfs, "etc/debian_version").isFile &&
-            File(rootfs, "usr/bin/bash").isFile &&
-            File(rootfs, "usr/bin/apt-get").isFile &&
-            File(rootfs, "usr/bin/dpkg").isFile
-    }
+    var rootfsValid by remember(rootfs) { mutableStateOf(isValidDebianRootfs(rootfs)) }
     var state by remember {
         mutableStateOf(
             when {
@@ -55,6 +55,20 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
     }
     var busy by remember { mutableStateOf(false) }
     var installJob by remember { mutableStateOf<Job?>(null) }
+
+    LaunchedEffect(rootfs, archive) {
+        val recovery = withContext(Dispatchers.IO) {
+            DebianRootfsRecovery().recover(rootfs, archive)
+        }
+        rootfsValid = recovery.status == RootfsRecoveryStatus.INSTALLED
+        state = when (recovery.status) {
+            RootfsRecoveryStatus.INSTALLED -> "Debian rootfs validation passed. Interrupted temporary files were reconciled."
+            RootfsRecoveryStatus.NOT_INSTALLED -> "No Debian rootfs is installed. Interrupted temporary files were cleaned."
+            RootfsRecoveryStatus.NEEDS_MANUAL_RECOVERY ->
+                "An incomplete or invalid rootfs directory exists. It was preserved for manual recovery."
+        }
+        preferences.edit().putString("last_state", state).apply()
+    }
 
     Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Debian ARM64 installer", style = MaterialTheme.typography.headlineSmall)
@@ -94,6 +108,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                     try {
                         coordinator.install(selectedArtifact, archive, rootfs, MINIMUM_FREE_BYTES) { next ->
                             state = next.toDisplayText()
+                            if (next is RootfsInstallState.Installed) rootfsValid = true
                             if (next !is RootfsInstallState.Downloading &&
                                 next !is RootfsInstallState.Extracting
                             ) {
@@ -135,3 +150,10 @@ private fun formatBytes(bytes: Long): String = when {
 }
 
 private const val MINIMUM_FREE_BYTES = 1024L * 1024L * 1024L
+
+private fun isValidDebianRootfs(rootfs: File): Boolean =
+    rootfs.isDirectory &&
+        File(rootfs, "etc/debian_version").isFile &&
+        File(rootfs, "usr/bin/bash").isFile &&
+        File(rootfs, "usr/bin/apt-get").isFile &&
+        File(rootfs, "usr/bin/dpkg").isFile
