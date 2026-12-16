@@ -41,7 +41,7 @@ Implemented in the feature branch:
 - Debian process-restart recovery for interrupted downloads/extraction.
 - Pinned uv + upstream FreeHand provisioning script, safe APK-asset copy into Debian, and a tested PRoot command-plan builder.
 
-CI has produced a Debian Bookworm 12.15 ARM64 rootfs artifact. Run 49734531300 successfully exercised the Android extractor against the actual archive, including its real symlinks and hardlinks. The Compose installer screen supports importing a locally selected tar.gz archive and verifies its pinned SHA-256 before extraction. Automatic network download remains disabled until a permanent checksum-pinned rootfs source is configured. Recovery reconciles interrupted downloads and extraction after process restart, removes only owned temporary files, recognizes a valid published rootfs, and preserves invalid roots for manual recovery. The actual Debian archive passed the Android extractor test in CI run 49734531300. Debian ARM64 QEMU provisioning smoke test 49735059221 passed: the pinned uv binary was verified, upstream FreeHand was installed at the pinned commit, and `freehand --help` succeeded. Android/PRoot CI for the bootstrap asset installer and process command plan is still running. Physical-device validation of the complete Debian + PRoot + FreeHand flow is outstanding.
+CI has produced a Debian Bookworm 12.15 ARM64 rootfs artifact. Run 49737771426 successfully exercised the Android extractor against the actual ownership- and mode-preserving archive, including its real symlinks and hardlinks. The Compose installer screen supports importing a locally selected tar.gz archive and verifies its pinned SHA-256 before extraction. Automatic network download remains disabled until a permanent checksum-pinned rootfs source is configured. Recovery reconciles interrupted downloads and extraction after process restart, removes only owned temporary files, recognizes a valid published rootfs, and preserves invalid roots for manual recovery. The actual Debian archive passed the Android extractor test in CI run 49734531300. Debian ARM64 QEMU provisioning smoke test 49735059221 passed: the pinned uv binary was verified, upstream FreeHand was installed at the pinned commit, and `freehand --help` succeeded. Android/PRoot CI for the bootstrap asset installer and process command plan is still running. Physical-device validation of the complete Debian + PRoot + FreeHand flow is outstanding.
 
 ## Build on Windows 10
 
@@ -56,7 +56,7 @@ CI has produced a Debian Bookworm 12.15 ARM64 rootfs artifact. Run 49734531300 s
 - Debian rootfs workflow: `Build Debian ARM64 rootfs`.
 - Rootfs artifact: `debian-bookworm-arm64-rootfs`.
 - Distribution: Debian Bookworm 12.15, ARM64.
-- Archive SHA-256: `5fdd7148ad74a2fb8a2c181d47c88d43ba59b4c98ac9531c3c82f56139ce7019`.
+- Archive SHA-256: `78a53dda30c4412b8a6d6907cde95cf9008cb04325ce1b5ba346a31c8b2aa8bc`.
 - Rootfs source image digest:
   `debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f`.
 
