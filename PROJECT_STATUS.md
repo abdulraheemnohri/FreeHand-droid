@@ -123,3 +123,8 @@
 - This is not yet a shared-storage browser: Android Storage Access Framework (SAF) folder grants, copy/move between Android and Debian, large-file streaming, and archive operations remain pending.
 - The terminal remains a PTY-backed text console with common ANSI SGR styling and key mappings; a cursor-addressed VT/xterm screen emulator and terminal resize integration remain pending.
 - Latest Android build and PRoot build results must be checked on the current main commit before considering this milestone build-verified. Physical-device testing remains outstanding.
+
+
+### Android ↔ Debian file transfer
+
+The Files tab uses Android's Storage Access Framework (SAF) document picker to import a user-selected document into the current Debian directory and export a selected Debian file to a user-chosen Android destination. It does not request broad shared-storage permissions. Transfers are streamed in 64 KiB chunks and limited to 512 MiB per file. Imports are staged in the destination directory and only renamed into place after a complete successful copy. This is file transfer, not a live shared-folder mount; Android folders are not automatically visible inside Debian.
