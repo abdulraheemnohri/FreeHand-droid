@@ -36,6 +36,20 @@ class ProotCommandBuilderTest {
         }
     }
 
+    @Test
+    fun exposesCompanionLoaderThroughProotEnvironment() {
+        val temp = Files.createTempDirectory("freehand-proot-test").toFile()
+        try {
+            val loader = File(temp, "libproot-loader.so").apply { writeText("loader") }
+            assertEquals(
+                loader.absolutePath,
+                ProotCommandBuilder.loaderEnvironment(loader)["PROOT_LOADER"]
+            )
+        } finally {
+            temp.deleteRecursively()
+        }
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsRelativeWorkingDirectory() {
         val temp = Files.createTempDirectory("freehand-proot-test").toFile()
