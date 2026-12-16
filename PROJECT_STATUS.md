@@ -42,7 +42,7 @@
 - Download and extraction progress callbacks are throttled to avoid excessive UI and preference updates.
 - Automatic network download remains disabled until a permanent checksum-pinned source exists; the installer supports a user-selected local tar.gz archive and verifies its pinned SHA-256 before extraction. No temporary Actions URL is embedded.
 - Added a Debian ARM64 provisioning script that installs a hash-pinned uv binary and the unmodified upstream FreeHand at a pinned Git commit; validates `freehand --help` and writes a non-secret install manifest.
-- Added CI shell syntax validation. The current Debian ARM64 QEMU smoke test in run 49737771426 passed with the pinned uv binary, upstream Git commit, `uv sync --locked` and `freehand --help`.
+- Added CI shell syntax validation. Debian ARM64 QEMU smoke test in run 49738107773 passed with the pinned uv binary, upstream Git commit, `uv sync --locked` and `freehand --help`.
 - Added safe asset copying into Debian `/tmp` and a PRoot command-plan builder for executing the packaged bootstrap script.
 - No files under `src/freehand/` were changed.
 
@@ -50,16 +50,16 @@
 
 ### Debian rootfs
 
-- Latest fully successful build: workflow run 49737771426.
-- Commit: `46faca83c06e35dc1adc3451498af4b2c2cef864`.
-- Artifact: `debian-bookworm-arm64-rootfs`, artifact ID 16970194590.
-- Artifact ZIP size: 27,901,914 bytes; digest: `sha256:d9a4c87631c2323dccd9b0b2af3206ade2b0ead4d1806002230679d8dc531b02`.
+- Latest fully successful build: workflow run 49738107773.
+- Commit: `2b9694f6d39e6295da01543c41cb10f0f54750b1`.
+- Artifact: `debian-bookworm-arm64-rootfs`, artifact ID 16971034802.
+- Artifact ZIP size: 27,901,914 bytes; digest: `sha256:757393e79825cccf7a7433877d984512c05ea31305f16374312ef1f2270ff095`.
 - Debian: 12.15 / Bookworm / ARM64.
 - Rootfs archive SHA-256: `78a53dda30c4412b8a6d6907cde95cf9008cb04325ce1b5ba346a31c8b2aa8bc`.
 - Source image: `debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f`.
 - Actual archive: 3,265 regular files, 506 symlinks, 2 hardlinks; `/tmp` sticky bit, `/usr/bin/passwd` setuid and `/usr/bin/chage` setgid bits plus numeric ownership were verified.
 - The Android extractor successfully extracted the actual archive and passed its root validation.
-- The current workflow adds explicit metadata grep checks and is rerunning as 49738107773.
+- Run 49738107773 passed the explicit numeric-owner, sticky-mode, setuid/setgid metadata checks, locked FreeHand provisioning smoke test, and actual Debian archive extraction tests.
 ### PRoot-enabled Android build
 
 - Latest successful PRoot-enabled build: workflow run 49737785195.
