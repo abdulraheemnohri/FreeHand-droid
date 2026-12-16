@@ -1,6 +1,7 @@
 package com.nexora.freehand.runtime.install
 
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.archivers.tar.TarConstants
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -81,12 +82,14 @@ class SafeTarGzExtractor {
                 val output = root.resolve(relative).normalize()
                 require(output.startsWith(root)) { "Tar entry escapes rootfs" }
 
-                when {
-                    entry.isDirectory -> {
+                // Inspect the TAR type flag directly. Commons Compress' convenience
+                // predicates can classify non-regular POSIX entries too broadly.
+                when (entry.linkFlag) {
+                    TarConstants.LF_DIR -> {
                         ensureDirectoryTree(root, output)
                         directoryModes += output to entry.mode
                     }
-                    entry.isFile -> {
+                    TarConstants.LF_NORMAL, TarConstants.LF_OLDNORM -> {
                         require(entry.size <= maxExpandedBytes) { "Rootfs file exceeds size limit" }
                         ensureDirectoryTree(root, output.parent)
                         require(!Files.exists(output, LinkOption.NOFOLLOW_LINKS)) {
@@ -109,12 +112,12 @@ class SafeTarGzExtractor {
                         require(copied == entry.size) { "Truncated tar entry: $relative" }
                         fileModes += output to entry.mode
                     }
-                    entry.isLink -> {
+                    TarConstants.LF_LINK -> {
                         require(entry.size == 0L) { "Hardlink entry has unexpected data" }
                         validateHardLinkTarget(root, entry.linkName)
                         hardLinks += output to entry.linkName
                     }
-                    entry.isSymbolicLink -> {
+                    TarConstants.LF_SYMLINK -> {
                         require(entry.size == 0L) { "Symlink entry has unexpected data" }
                         validateSymlinkTarget(root, output, entry.linkName)
                         symbolicLinks += output to entry.linkName
