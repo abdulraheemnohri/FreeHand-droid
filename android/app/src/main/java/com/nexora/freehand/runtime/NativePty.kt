@@ -28,6 +28,6 @@ internal data class PtyProcessHandle(val masterFd: Int, val pid: Int) {
 
 internal fun startPtyProcess(command: List<String>, loaderPath: String): PtyProcessHandle {
     val result = NativePty.start(command.toTypedArray(), loaderPath)
-    if (result.size != 2L) throw IOException("Native PTY returned an invalid process handle.")
+    if (result.size != 2) throw IOException("Native PTY returned an invalid process handle.")
     return PtyProcessHandle(result[0].toInt(), result[1].toInt())
 }
