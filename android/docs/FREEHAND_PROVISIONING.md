@@ -32,9 +32,11 @@ then uses uv to install FreeHand from the exact upstream Git commit. It validate
 
 ## Android integration status
 
-The script is packaged as an app asset and syntax-checked in CI. It is not yet automatically launched
-by the Android app: process supervision, install progress, retry and user-triggered login must be
-connected after the Debian rootfs installation and PRoot lifecycle are qualified.
+The script is packaged as an app asset and syntax-checked in CI. A safe asset installer copies it into
+Debian `/tmp`, and `FreeHandProvisioningPlanBuilder` constructs a PRoot argv/environment plan that
+rejects host paths outside the selected rootfs. Unit tests cover both components. The plan is not yet
+executed by an Android process supervisor: foreground-service lifecycle, streamed logs, retry and
+user-triggered login still need to be connected.
 
 ## Security notes
 
