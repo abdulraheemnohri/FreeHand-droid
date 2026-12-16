@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.nexora.freehand.runtime.AndroidNetworkConfigWriter
+import com.nexora.freehand.runtime.FreeHandInstallVerifier
 import com.nexora.freehand.runtime.FreeHandProvisioningService
 import com.nexora.freehand.runtime.FreeHandServerLauncher
 import com.nexora.freehand.runtime.FreeHandServerSession
@@ -41,11 +42,7 @@ fun FreeHandScreen(
     val rootfs = remember(context) { File(context.filesDir, "linux/debian-arm64") }
     val paths = remember(context) { ProotRuntimePaths.from(context) }
     val freeHandInstalled = remember(rootfs) {
-        val manifest = File(rootfs, "var/lib/freehand-droid/freehand-install-manifest.txt")
-        val cli = File(rootfs, "usr/local/bin/freehand")
-        manifest.isFile &&
-            manifest.readText().contains("freehand_commit=${FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT}") &&
-            cli.isFile
+        FreeHandInstallVerifier.isInstalled(rootfs, FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT)
     }
     val launcher = remember(rootfs, paths, context) {
         FreeHandServerLauncher(
