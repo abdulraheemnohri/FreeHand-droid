@@ -55,7 +55,7 @@ object FreeHandProvisioningState {
     }
 
     private fun redact(value: String): String =
-        value.replace(BEARER_PATTERN, "$1[REDACTED]")
+        value.replace(BEARER_PATTERN, "\$1[REDACTED]")
             .replace(TOKEN_PATTERN, "$1[REDACTED]")
 
     private const val MAX_LOG_LINES = 100
