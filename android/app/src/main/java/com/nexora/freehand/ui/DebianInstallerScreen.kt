@@ -35,6 +35,7 @@ import com.nexora.freehand.runtime.install.DebianRootfsRecovery
 import com.nexora.freehand.runtime.install.RootfsRecoveryStatus
 import com.nexora.freehand.runtime.install.RootfsInstallState
 import com.nexora.freehand.runtime.install.VerifiedArtifact
+import com.nexora.freehand.runtime.FreeHandInstallVerifier
 import com.nexora.freehand.runtime.FreeHandProvisioningPhase
 import com.nexora.freehand.runtime.FreeHandProvisioningService
 import com.nexora.freehand.runtime.FreeHandProvisioningState
@@ -291,10 +292,5 @@ private const val ROOTFS_WORKFLOW_URL =
     "https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml"
 
 
-private fun isFreeHandInstalled(rootfs: File): Boolean {
-    val manifest = File(rootfs, "var/lib/freehand-droid/freehand-install-manifest.txt")
-    val launcher = File(rootfs, "usr/local/bin/freehand")
-    return manifest.isFile &&
-        manifest.readText().contains("freehand_commit=${FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT}") &&
-        launcher.isFile
-}
+private fun isFreeHandInstalled(rootfs: File): Boolean =
+    FreeHandInstallVerifier.isInstalled(rootfs, FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT)
