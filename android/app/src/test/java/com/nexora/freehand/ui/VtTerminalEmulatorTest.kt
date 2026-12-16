@@ -10,7 +10,7 @@ class VtTerminalEmulatorTest {
 
     @Test fun writesTextAndHandlesCarriageReturnAndLineFeed() {
         val vt = VtTerminalEmulator(columns = 20, rows = 5)
-        vt.feed("hello\rX\nworld")
+        vt.feed("hello\rX\r\nworld")
         assertEquals("Xello", line(vt, 0).take(5))
         assertEquals("world", line(vt, 1).take(5))
     }
