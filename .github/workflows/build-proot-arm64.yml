@@ -114,7 +114,7 @@ jobs:
           sed -i \
             "s|LDFLAGS  += -ltalloc -Wl,-z,noexecstack|LDFLAGS  += ../../talloc-$TALLOC_VERSION/bin/default/libtalloc.a -Wl,-z,noexecstack|" \
             build/proot/src/GNUmakefile
-          make -C build/proot/src \
+          PROOT_UNBUNDLE_LOADER="/nonexistent/freehand-proot" make -C build/proot/src \
             CC="$CC" \
             AR="$AR" \
             STRIP="$STRIP" \
