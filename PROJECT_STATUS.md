@@ -75,9 +75,8 @@
 
 ### Latest Android CI
 
-- Android run 49737936066 — successful: debug APK build, unit tests, provisioning-script syntax validation and APK upload.
-- PRoot-enabled build run 49737785195 — successful: native PRoot/loader build, debug APK, unit tests and artifact upload.
-- Earlier successful Android run 49737715766 also validated the Windows-compatible unit-test path.
+- Android run 49739583131 — successful: current foreground provisioning service, DNS writer, installer/Home UI, debug APK, unit tests, script syntax validation and APK upload.
+- PRoot-enabled build run 49739583003 — native PRoot/loader packaging passed; APK build and test/artifact stages were still running at last check.
 - These CI results validate compilation and tests, not execution on a physical Android device.
 
 ## Not yet implemented or qualified
