@@ -69,13 +69,13 @@
 - TAR type-flag fix commit: `80a2ea05287c97af4c8d3dbf2c719c51e4ffeeec`.
 - Android validation run: 49732460312 — successful, including unit tests and debug APK upload.
 - Runs 49733365466 / 49733365459 failed on an initial `Extracting` state constructor mismatch; corrected in commit `7079dca0`.
-- Latest validation: Android run 49733872870, PRoot build run 49733872815, and real-rootfs validation run 49733886946 were in progress at last check.
+- Latest validation: Android run 49733872870, PRoot build run 49733872815, and real-rootfs validation run 49733886946 were in progress at last check. Recovery tests and UI wiring have queued Android/PRoot checks 49734097018, 49734072119 and 49734072007.
 - Android run 49733872870 and PRoot run 49733872815 validate commit `9ab692da`; the latest downloader/UI follow-up commits have newer queued/running checks.
 - Earlier queued runs cover intermediate commits; do not treat their artifacts as current.
 
 ## Not yet implemented or qualified
 
-- Add durable install recovery across process death. The UI currently persists the last visible status only; it does not yet restore/reconcile an interrupted installation transaction.
+- Added `DebianRootfsRecovery`: on screen entry it reconciles an interrupted download/extraction, removes only app-owned `.part` and staging files, recognizes a fully published Debian rootfs, and preserves invalid published roots for manual recovery. Recovery unit tests cover interrupted staging, invalid roots and valid roots.
 - Configure a permanent, checksum-pinned Debian rootfs download source. The installer UI remains disabled until this is supplied.
 - Real Debian archive extraction test has been added to the rootfs build workflow; run 49733886946 is the first execution. Its result must pass before claiming real archive compatibility.
 - Provision Debian packages and install the unmodified upstream FreeHand CLI inside Debian.
