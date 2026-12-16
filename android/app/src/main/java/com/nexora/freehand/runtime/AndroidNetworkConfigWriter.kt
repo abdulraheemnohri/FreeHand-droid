@@ -54,14 +54,14 @@ class AndroidNetworkConfigWriter(context: Context) {
     private fun atomicWrite(destination: File, content: String) {
         val target = destination.toPath()
         require(!Files.isSymbolicLink(target)) {
-            "Refusing to overwrite a symlink in Debian /etc: \${destination.name}"
+            "Refusing to overwrite a symlink in Debian /etc: ${destination.name}"
         }
         require(
             !Files.exists(target, LinkOption.NOFOLLOW_LINKS) ||
                 Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)
-        ) { "Debian /etc/\${destination.name} is not a regular file." }
+        ) { "Debian /etc/${destination.name} is not a regular file." }
 
-        val temporary = File(destination.parentFile, ".\${destination.name}.tmp").toPath()
+        val temporary = File(destination.parentFile, ".${destination.name}.tmp").toPath()
         Files.deleteIfExists(temporary)
         try {
             FileOutputStream(temporary.toFile()).use { output ->
