@@ -57,6 +57,7 @@ class LocalRootfsArchiveImporter {
                 expectedSha256.lowercase().toByteArray()
             )) { "Selected Debian rootfs archive SHA-256 does not match the pinned build" }
             context.ensureActive()
+            onProgress(copied)
             try {
                 Files.move(
                     temporary.toPath(),
@@ -71,7 +72,6 @@ class LocalRootfsArchiveImporter {
                     StandardCopyOption.REPLACE_EXISTING
                 )
             }
-            onProgress(copied)
             destination
         } catch (failure: Throwable) {
             Files.deleteIfExists(temporary.toPath())
