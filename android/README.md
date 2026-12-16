@@ -33,10 +33,9 @@ Implemented in the feature branch:
 - Initial tar.gz rootfs extractor with checksum verification, staging directory, path/link checks,
   special-file rejection, size/entry limits, Debian root validation and atomic activation.
 - Unit tests for rootfs extraction security.
+- Debian rootfs installation coordinator with storage preflight, verified-download progress, install-state callbacks and failure/cancellation cleanup.
 
-CI has produced a Debian Bookworm 12.15 ARM64 rootfs artifact. The extractor is not yet wired to
-an install screen or runtime state machine, and its new tests still need a successful CI run. The
-full Debian + PRoot + FreeHand flow has not yet been validated on a physical Android device.
+CI has produced a Debian Bookworm 12.15 ARM64 rootfs artifact. The coordinator is not yet connected to a Compose install screen or persistent recovery. Extraction is synchronous, so cancellation during extraction and extraction progress reporting remain outstanding. The TAR type-flag fix and coordinator are awaiting CI validation. The full Debian + PRoot + FreeHand flow has not yet been validated on a physical Android device.
 
 ## Build on Windows 10
 
