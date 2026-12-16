@@ -49,7 +49,7 @@ esac
 
 export PATH="/root/.local/bin:/root/.cargo/bin:/usr/local/bin:$PATH"
 export UV_NO_PROGRESS=1
-uv tool install --upgrade --python 3.12 "$FREEHAND_SPEC"
+uv tool install --upgrade --locked --python 3.12 "$FREEHAND_SPEC"
 
 bin_dir="$(uv tool dir --bin)"
 freehand_bin="$bin_dir/freehand"
