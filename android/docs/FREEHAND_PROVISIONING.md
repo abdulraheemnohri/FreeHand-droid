@@ -46,6 +46,26 @@ upstream source commit and `uv sync --locked`; the CLI `freehand --help` check s
 run passed the Android extractor against the actual Debian archive and verified its ownership and
 special permission metadata. Execution through PRoot on a physical Android device remains
 outstanding.
+## Original web server lifecycle
+
+Do not launch `freehand web --background` as the supervised PRoot command. Upstream intentionally
+uses `subprocess.Popen(..., start_new_session=True)` for that desktop-oriented mode, then returns
+from the CLI. A detached guest process cannot be treated as a child process owned by the Android
+PRoot supervisor.
+
+The Android launcher instead executes the original hidden upstream command `freehand web --daemon`.
+This enters the same `daemon.serve()` implementation but keeps the server in the foreground under
+PRoot. Upstream writes the authenticated URL, token, PID, version and build identity to
+`/root/.freehand/web.json`; Android reads that file without logging the token and verifies
+`GET /api/ping` using the bearer token. A healthy existing server can be adopted after a UI restart.
+
+Stopping uses upstream `POST /api/shutdown`, which atomically refuses the request with HTTP 409 while
+a task is busy. This keeps the original server's shutdown semantics and avoids killing an active turn.
+The returned URL is validated as HTTP on `127.0.0.1`, with an explicit port, a single token query
+parameter and the root page only. The WebView only loads that exact loopback origin.
+
+CI currently verifies compilation and unit-level URL/security behavior. Full daemon startup, PRoot
+tracing, WebView navigation and shutdown still require physical ARM64 Android device validation.
 ## Security notes
 
 PRoot provides userspace compatibility, not a kernel security boundary. FreeHand has no built-in
