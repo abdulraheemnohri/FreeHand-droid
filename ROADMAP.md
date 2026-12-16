@@ -14,7 +14,7 @@
 - [x] Milestone 3d-recovery: reconcile interrupted downloads/extraction after process restart; clean only owned temporary files; preserve invalid published roots for manual recovery.
 - [x] Milestone 3d-qualification: real Debian 12.15 ARM64 archive extracted successfully in CI run 49738107773, including actual symlinks, hardlinks, numeric ownership and sticky/setuid/setgid metadata.
 - [x] Milestone 3d-local-import: Android document picker, bounded local archive copy, SHA-256 verification and staged rootfs install.
-- [ ] Milestone 3d-source: optional permanent checksum-pinned network download source.
+- [x] Milestone 3d-source: permanent checksum-pinned GitHub repository asset source and automatic first-launch download/install; verify initial publication run and main-branch URL after merge.
 - [x] Milestone 4a: add foreground FreeHand provisioning service, PRoot execution plan, bounded redacted logs, cancellation and manifest-based restart recognition.
 - [x] Milestone 4b: configure Debian DNS/hosts/hostname from Android active network before provisioning and server launch.
 - [ ] Milestone 4c: qualify long-running PRoot service and process cleanup on physical Android ARM64.
