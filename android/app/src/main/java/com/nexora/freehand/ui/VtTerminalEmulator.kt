@@ -24,7 +24,7 @@ internal class VtTerminalEmulator(
     private var columns = columns.coerceIn(20, 240)
     private var rows = rows.coerceIn(5, 100)
     private var screen = createScreen(rows, columns)
-    private var alternate: Array<MutableList<Cell>>? = null
+    private var alternate: MutableList<MutableList<Cell>>? = null
     private val scrollback = ArrayDeque<List<Cell>>()
     private var row = 0
     private var column = 0
@@ -63,6 +63,8 @@ internal class VtTerminalEmulator(
         column = column.coerceIn(0, columns - 1)
         wrapPending = false
     }
+
+    @Synchronized fun clear() { reset() }
 
     @Synchronized fun snapshot(includeScrollback: Boolean = false): Snapshot {
         val lines = if (includeScrollback) scrollback.toList() + screen.map { it.toList() } else screen.map { it.toList() }
