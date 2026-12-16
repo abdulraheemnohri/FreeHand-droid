@@ -93,3 +93,7 @@ to the process; FreeHand does not provide a built-in command sandbox or approval
 use this setup as a security boundary for untrusted code. Rootfs extraction must always verify
 the archive hash before extraction and publish only a completely validated staging directory.
 \n\n## Foreground server lifecycle\n\nThe FreeHand tab starts a non-exported Android foreground service. The service owns the PRoot process and upstream `freehand web --daemon` session; its notification provides an explicit Stop action. Stop requests use the upstream authenticated shutdown endpoint and preserve the service when FreeHand reports that a task is busy. The bearer token is not copied into notification text or service intents. On sticky service recreation, the service attempts to rediscover a healthy upstream session or starts a new supervised daemon. This lifecycle is not a substitute for physical device testing.\n
+
+### Android ↔ Debian file transfer
+
+The Files tab uses Android's Storage Access Framework (SAF) document picker to import a user-selected document into the current Debian directory and export a selected Debian file to a user-chosen Android destination. It does not request broad shared-storage permissions. Transfers are streamed in 64 KiB chunks and limited to 512 MiB per file. Imports are staged in the destination directory and only renamed into place after a complete successful copy. This is file transfer, not a live shared-folder mount; Android folders are not automatically visible inside Debian.
