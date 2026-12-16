@@ -1,6 +1,11 @@
 name: Build Android PRoot ARM64
 
 on:
+  push:
+    branches: [feature/android-linux-runtime]
+    paths:
+      - ".github/workflows/build-proot-arm64.yml"
+      - "android/docs/PROOT_BUILD.md"
   workflow_dispatch:
 
 permissions:
