@@ -24,7 +24,10 @@ object FreeHandInstallVerifier {
             "var/lib/freehand-droid/freehand-install-manifest.txt"
         ) ?: return false
         val launcher = safeRegularFile(root, "usr/local/bin/freehand") ?: return false
-        if (Files.size(manifest) !in 1L..MAX_MANIFEST_BYTES || !launcher.toFile().canExecute()) {
+        val windowsHost = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+        if (Files.size(manifest) !in 1L..MAX_MANIFEST_BYTES ||
+            (!windowsHost && !launcher.toFile().canExecute())
+        ) {
             return false
         }
 
