@@ -83,11 +83,7 @@ fun FreeHandDroidApp() {
     ) { padding ->
         when (destination) {
             Destination.HOME -> HomeScreen(padding) { selected = Destination.SETTINGS.ordinal }
-            Destination.TERMINAL -> InformationScreen(
-                padding, "Linux Terminal",
-                "A real Bash terminal will attach to the Debian ARM64 process. " +
-                    "It is unavailable until the verified PRoot runtime is installed."
-            )
+            Destination.TERMINAL -> LinuxTerminalScreen(padding)
             Destination.FILES -> InformationScreen(
                 padding, "Linux Files",
                 "The file browser will expose the Debian filesystem and user-approved shared folders."
