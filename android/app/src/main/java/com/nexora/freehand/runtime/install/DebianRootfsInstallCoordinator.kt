@@ -55,7 +55,18 @@ class DebianRootfsInstallCoordinator(
             val installed = extractor.extract(
                 archive = downloaded,
                 destination = rootfsDirectory,
-                expectedSha256 = artifact.sha256
+                expectedSha256 = artifact.sha256,
+                checkActive = { context.ensureActive() },
+                onProgress = { progress ->
+                    onState(
+                        RootfsInstallState.Extracting(
+                            progress.entriesProcessed,
+                            progress.maximumEntries,
+                            progress.expandedBytes,
+                            progress.maximumExpandedBytes
+                        )
+                    )
+                }
             )
             context.ensureActive()
             published = true
@@ -82,7 +93,12 @@ sealed interface RootfsInstallState {
     data class Preparing(val availableBytes: Long, val requiredBytes: Long) : RootfsInstallState
     data class Downloading(val receivedBytes: Long, val totalBytes: Long?) : RootfsInstallState
     data class ArchiveVerified(val archiveBytes: Long) : RootfsInstallState
-    data object Extracting : RootfsInstallState
+    data class Extracting(
+        val entriesProcessed: Int = 0,
+        val maximumEntries: Int = 0,
+        val expandedBytes: Long = 0L,
+        val maximumExpandedBytes: Long = 0L
+    ) : RootfsInstallState
     data class Installed(val rootfsDirectory: File) : RootfsInstallState
     data object Cancelled : RootfsInstallState
     data class Failed(val reason: String) : RootfsInstallState
