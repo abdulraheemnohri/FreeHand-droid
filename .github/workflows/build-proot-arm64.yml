@@ -1,0 +1,194 @@
+name: Build Android PRoot ARM64
+
+on:
+  push:
+    branches: [feature/android-linux-runtime]
+    paths:
+      - ".github/workflows/build-proot-arm64.yml"
+      - "android/docs/PROOT_BUILD.md"
+      - "android/licenses/**"
+      - "android/app/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-proot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NDK_VERSION: "29.0.14206865"
+      ANDROID_API: "24"
+      TALLOC_VERSION: "2.4.4"
+      PROOT_COMMIT: "313522956f1b189a231ae26e06b345c323eb8f44"
+      TALLOC_SHA512: "3273ef4f2de463293a515df8269cd585c46a1cae1889455d7c3438399541769cb5c55944ad77257ae6498cecbcc0c65bc81843b70d1f98b5e7fd107f67eec867"
+    steps:
+      - name: Checkout Android project
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "ndk;29.0.14206865"
+
+      - name: Checkout pinned Termux PRoot source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: termux/proot
+          ref: 313522956f1b189a231ae26e06b345c323eb8f44
+          path: build/proot
+          fetch-depth: 1
+
+      - name: Configure Android NDK toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOLCHAIN="$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64"
+          test -x "$TOOLCHAIN/bin/aarch64-linux-android$ANDROID_API-clang"
+          echo "TOOLCHAIN=$TOOLCHAIN" >> "$GITHUB_ENV"
+          echo "CC=$TOOLCHAIN/bin/aarch64-linux-android$ANDROID_API-clang" >> "$GITHUB_ENV"
+          echo "AR=$TOOLCHAIN/bin/llvm-ar" >> "$GITHUB_ENV"
+          echo "RANLIB=$TOOLCHAIN/bin/llvm-ranlib" >> "$GITHUB_ENV"
+          echo "STRIP=$TOOLCHAIN/bin/llvm-strip" >> "$GITHUB_ENV"
+          echo "OBJDUMP=$TOOLCHAIN/bin/llvm-objdump" >> "$GITHUB_ENV"
+          echo "OPTFLAGS=-O3 -fdata-sections -ffunction-sections" >> "$GITHUB_ENV"
+          echo "OPTLDFLAGS=-Wl,--gc-sections -Wl,-s" >> "$GITHUB_ENV"
+
+      - name: Download and verify talloc source
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --proto '=https' --tlsv1.2 \
+            "https://www.samba.org/ftp/talloc/talloc-$TALLOC_VERSION.tar.gz" \
+            --output "talloc-$TALLOC_VERSION.tar.gz"
+          echo "$TALLOC_SHA512  talloc-$TALLOC_VERSION.tar.gz" | sha512sum --check -
+          mkdir -p build
+          tar -xzf "talloc-$TALLOC_VERSION.tar.gz" -C build
+
+      - name: Cross-compile talloc for Android ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "build/talloc-$TALLOC_VERSION"
+          cat > cross-answers.txt <<'EOF'
+          Checking uname sysname type: "Linux"
+          Checking uname machine type: "dontcare"
+          Checking uname release type: "dontcare"
+          Checking uname version type: "dontcare"
+          Checking simple C program: OK
+          building library support: OK
+          Checking for large file support: OK
+          Checking for -D_FILE_OFFSET_BITS=64: OK
+          Checking for WORDS_BIGENDIAN: OK
+          Checking for C99 vsnprintf: OK
+          Checking for HAVE_SECURE_MKSTEMP: OK
+          rpath library support: OK
+          -Wl,--version-script support: FAIL
+          Checking correct behavior of strtoll: OK
+          Checking correct behavior of strptime: OK
+          Checking for HAVE_IFACE_GETIFADDRS: OK
+          Checking for HAVE_IFACE_IFCONF: OK
+          Checking for HAVE_IFACE_IFREQ: OK
+          Checking getconf LFS_CFLAGS: OK
+          Checking for large file support without additional flags: OK
+          Checking for working strptime: OK
+          Checking for HAVE_SHARED_MMAP: OK
+          Checking for HAVE_MREMAP: OK
+          Checking for HAVE_INCOHERENT_MMAP: OK
+          Checking getconf large file support flags work: OK
+          EOF
+          CC="$CC" CFLAGS="$OPTFLAGS" LDFLAGS="" ./configure \
+            --cross-compile --cross-answers=cross-answers.txt \
+            --disable-python --disable-rpath
+          make -j"$(nproc)"
+          cd bin/default
+          "$AR" rcs libtalloc.a talloc*.o
+          "$RANLIB" libtalloc.a
+
+      - name: Build PRoot and companion loader
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q '#include <string.h>' build/proot/src/extension/ashmem_memfd/ashmem_memfd.c || \
+            sed -i '1i#include <string.h>' build/proot/src/extension/ashmem_memfd/ashmem_memfd.c
+          sed -i \
+            "s|LDFLAGS  += -ltalloc -Wl,-z,noexecstack|LDFLAGS  += ../../talloc-$TALLOC_VERSION/bin/default/libtalloc.a -Wl,-z,noexecstack|" \
+            build/proot/src/GNUmakefile
+          make -C build/proot/src \
+            PROOT_UNBUNDLE_LOADER="/nonexistent/freehand-proot" \
+            CC="$CC" \
+            AR="$AR" \
+            STRIP="$STRIP" \
+            OBJDUMP="$OBJDUMP" \
+            CFLAGS="$OPTFLAGS -DARG_MAX=131072 -I../../talloc-$TALLOC_VERSION -DPROOT_UNBUNDLE_LOADER=\\\"/nonexistent/freehand-proot\\\"" \
+            LDFLAGS="$OPTLDFLAGS ../../talloc-$TALLOC_VERSION/bin/default/libtalloc.a -Wl,-z,noexecstack" \
+            V=1 loader proot
+
+      - name: Verify and package ARM64 runtime
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PROOT_DIR="build/proot/src"
+          echo "PRoot source tree: $PROOT_DIR"
+          ls -lah "$PROOT_DIR/proot" "$PROOT_DIR/loader/loader" build/proot/COPYING android/licenses/TALLOC-LICENSE
+          mkdir -p dist/proot-arm64
+          install -m 0755 "$PROOT_DIR/proot" dist/proot-arm64/libproot.so
+          install -m 0755 "$PROOT_DIR/loader/loader" dist/proot-arm64/libproot-loader.so
+          if [ -f "$PROOT_DIR/loader/loader-m32" ]; then
+            install -m 0755 "$PROOT_DIR/loader/loader-m32" dist/proot-arm64/loader32
+          fi
+          install -m 0644 build/proot/COPYING dist/proot-arm64/PRoot-COPYING
+          install -m 0644 android/licenses/TALLOC-LICENSE dist/proot-arm64/TALLOC-LICENSE
+          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot.so > dist/proot-arm64/proot-elf-header.txt
+          grep -q 'AArch64' dist/proot-arm64/proot-elf-header.txt
+          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot-loader.so > dist/proot-arm64/loader-elf-header.txt
+          grep -q 'AArch64' dist/proot-arm64/loader-elf-header.txt
+          rm dist/proot-arm64/proot-elf-header.txt dist/proot-arm64/loader-elf-header.txt
+          printf 'termux/proot commit: %s\ntalloc version: %s\nAndroid NDK: %s\nAndroid API: %s\n' \
+            "$PROOT_COMMIT" "$TALLOC_VERSION" "$NDK_VERSION" "$ANDROID_API" \
+            > dist/proot-arm64/BUILD-PROVENANCE.txt
+          cd dist/proot-arm64
+          sha256sum libproot.so libproot-loader.so PRoot-COPYING TALLOC-LICENSE BUILD-PROVENANCE.txt > SHA256SUMS
+          cd ..
+          zip -9 -r proot-arm64.zip proot-arm64
+          sha256sum proot-arm64.zip > proot-arm64.zip.sha256
+
+      - name: Stage PRoot binaries as Android native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          install -m 0755 dist/proot-arm64/libproot.so android/app/src/main/jniLibs/arm64-v8a/libproot.so
+          install -m 0755 dist/proot-arm64/libproot-loader.so android/app/src/main/jniLibs/arm64-v8a/libproot-loader.so
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Android APK with PRoot ARM64 runtime
+        run: gradle -p android :app:assembleDebug
+
+      - name: Run Android unit tests
+        run: gradle -p android :app:testDebugUnitTest
+
+      - name: Upload PRoot ARM64 artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: proot-android-arm64
+          path: |
+            dist/proot-arm64.zip
+            dist/proot-arm64.zip.sha256
+            android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
