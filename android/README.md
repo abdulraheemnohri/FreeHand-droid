@@ -54,8 +54,9 @@ The rootfs publishing workflow commits the verified archive and checksum manifes
 
 1. Install the PRoot-enabled Android APK from [successful build run 49745642763](https://github.com/abdulraheemnohri/FreeHand-droid/actions/runs/49745642763) (`proot-android-arm64` artifact).
 2. On first launch, the app automatically downloads and installs the pinned Debian rootfs. No manual ZIP extraction or file picker is required.
-3. In the Debian installer screen, select **Install original FreeHand**. Keep Wi-Fi or mobile data connected while the foreground provisioning service installs Debian prerequisites, managed Python and the pinned upstream FreeHand source.
-6. Open the FreeHand tab and launch the original upstream web interface.
+3. After Debian passes validation, the app automatically starts the foreground FreeHand provisioning service. Keep Wi-Fi or mobile data connected while it downloads Debian prerequisites, the pinned managed Python runtime and the unmodified upstream FreeHand source, then verifies the CLI and install manifest. No separate install button is required.
+4. If provisioning is cancelled or fails, review the redacted output in Settings and use **Retry FreeHand installation**. A successful install is detected on the next launch and is not downloaded again.
+5. Open the FreeHand tab and launch the original upstream web interface.
 7. Use the original FreeHand web UI's provider settings/sign-in. User-initiated OAuth popups are handed to the Android browser; this flow still needs physical-device validation.
 
 The rootfs archive is published in the repository after CI validation; the PRoot build artifact remains a 30-day GitHub Actions artifact. The current pinned Debian archive SHA-256 is:
