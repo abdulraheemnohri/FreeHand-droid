@@ -47,28 +47,33 @@
 - Added `FreeHandProvisioningService` as a foreground data-sync service; it runs the bootstrap plan through PRoot, streams bounded redacted logs, supports cancellation, and restores installed status from the guest manifest.
 - Added `AndroidNetworkConfigWriter` to populate Debian DNS, hosts and hostname files from Android's active network before provisioning and FreeHand server startup.
 - Added unit tests for provisioning log redaction and bounded log history.
+- Added `FreeHandInstallVerifier` so Android validates the install manifest and CLI launcher without following guest-controlled symlinks; tests cover symlinked manifest parents and launchers.
+- Serialized concurrent stdout/stderr log updates and made process cleanup wait after forced termination.
+- Pinned third-party GitHub Actions to immutable commit SHAs and added workflow concurrency cancellation.
 - Review fix: generic `token=` URL parameters and quoted JSON token fields are now redacted from provisioning logs.
 - Review fix: FreeHand launch now uses upstream foreground daemon mode so PRoot remains the actual supervisor; startup reads the upstream state file and stop uses its supported shutdown endpoint.
 - Review fix: local server URLs are restricted to the authenticated root page, and cancelling provisioning escalates to forced process termination if needed.
+- Review fix: guest-controlled symlinks are rejected when Android reads FreeHand install markers or upstream server state.
+- ARM64 QEMU now also exercises the original `freehand web --daemon` lifecycle: startup, authenticated `/api/ping`, authenticated busy-aware `/api/shutdown`, process exit and state-file cleanup.
 - No files under `src/freehand/` were changed.
 
 ## Verified CI artifacts
 
 ### Debian rootfs
 
-- Latest fully successful build: workflow run 49738107773.
-- Commit: `2b9694f6d39e6295da01543c41cb10f0f54750b1`.
-- Artifact: `debian-bookworm-arm64-rootfs`, artifact ID 16971034802.
-- Artifact ZIP size: 27,901,914 bytes; digest: `sha256:757393e79825cccf7a7433877d984512c05ea31305f16374312ef1f2270ff095`.
+- Latest fully successful build: workflow run 49744078185.
+- Commit: `d3561785834adca1a303df8147f3e5ed56803f46`.
+- Artifact: `debian-bookworm-arm64-rootfs`, artifact ID 16973319621.
+- Artifact ZIP size: 27,901,914 bytes; digest: `sha256:87c35537e1cc64858aab193a3b542bef2e7200c102dc680a0f01cab3f5775e74`.
 - Debian: 12.15 / Bookworm / ARM64.
 - Rootfs archive SHA-256: `78a53dda30c4412b8a6d6907cde95cf9008cb04325ce1b5ba346a31c8b2aa8bc`.
 - Source image: `debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f`.
 - Actual archive: 3,265 regular files, 506 symlinks, 2 hardlinks; `/tmp` sticky bit, `/usr/bin/passwd` setuid and `/usr/bin/chage` setgid bits plus numeric ownership were verified.
 - The Android extractor successfully extracted the actual archive and passed its root validation.
-- Run 49738107773 passed the explicit numeric-owner, sticky-mode, setuid/setgid metadata checks, locked FreeHand provisioning smoke test, and actual Debian archive extraction tests.
+- Run 49744078185 passed numeric-owner, sticky-mode, setuid/setgid metadata checks; pinned FreeHand provisioning; foreground daemon startup; authenticated ping/shutdown; and actual Debian archive extraction tests.
 ### PRoot-enabled Android build
 
-- Latest successful PRoot-enabled build: workflow run 49739583003.
+- Latest previously successful PRoot-enabled build: workflow run 49739583003. A new build with the reviewed launcher and symlink-safe verifier is running as 49744839114.
 - Commit: `ed23934a66318589d699d710d0397bdbf68dd83b`.
 - Artifact: `proot-android-arm64`, artifact ID 16970749971.
 - Artifact ZIP size: 17,560,355 bytes; digest: `sha256:a5cd199aa64b61daa42c8efe25b2d0ccfcf0745b80ebd2f7f879d7fcceedca03`.
@@ -78,12 +83,13 @@
 - This artifact includes the foreground provisioning service and Android DNS configuration. Physical-device execution remains unverified.
 ### Latest Android CI
 
-- Android run 49739583131 — successful: current foreground provisioning service, DNS writer, installer/Home UI, debug APK, unit tests, script syntax validation and APK upload.
-- PRoot-enabled build run 49739583003 — successful: native PRoot/loader build, PRoot-enabled debug APK, unit tests and artifact upload.
-- These CI results validate compilation and tests, not execution on a physical Android device.
+- Latest previous successful Android run 49739583131 and PRoot build 49739583003 predate the latest server lifecycle/security review.
+- New Android run 49744839307 and PRoot-enabled run 49744839114 are validating the current source. Do not treat their APKs as releasable until both succeed.
+- CI validates compilation and unit tests, not execution on a physical Android device.
 ## Not yet implemented or qualified
 
 - Configure a permanent, checksum-pinned Debian rootfs download source if desired. Until then, the app uses verified local archive import.
+- Android foreground-service ownership for the long-running FreeHand web server. The current server process is supervised by PRoot in the app process; Android may reclaim that process when the app is backgrounded, so persistence beyond the app process is not yet guaranteed.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
 - Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation.
 - File manager and scoped shared-folder permission UI.
@@ -91,8 +97,9 @@
 
 ## Next actions
 
-1. Validate Debian + PRoot + FreeHand provisioning on physical Android ARM64 hardware.
-2. Validate original `freehand web --daemon`, upstream `web.json`, authenticated loopback WebView and graceful shutdown on the device.
-3. Implement the interactive PTY terminal and scoped file manager.
-4. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
-5. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
+1. Complete the latest Android and PRoot CI runs, then publish their artifact checksums in this status file.
+2. Add an Android foreground service to own the long-running FreeHand PRoot server so it survives normal activity backgrounding, with a user-visible notification and explicit stop controls.
+3. Validate Debian + PRoot + FreeHand provisioning and the WebView lifecycle on physical Android ARM64 hardware.
+4. Implement the interactive PTY terminal and scoped file manager.
+5. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
+6. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
