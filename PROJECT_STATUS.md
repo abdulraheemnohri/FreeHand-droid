@@ -71,6 +71,7 @@
 - Artifact ZIP size: 17,560,355 bytes; digest: `sha256:a5cd199aa64b61daa42c8efe25b2d0ccfcf0745b80ebd2f7f879d7fcceedca03`.
 - Native PRoot and companion loader cross-compiled, ELF-checked and packaged.
 - Debug APK built, Android unit tests passed, and artifact uploaded.
+- Extracted APK SHA-256: `771190410d2ae059981bfce6323ee7b61e3f6000d151edca21e7897853471985`.
 - This artifact includes the foreground provisioning service and Android DNS configuration. Physical-device execution remains unverified.
 ### Latest Android CI
 
