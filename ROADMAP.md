@@ -7,8 +7,10 @@
 - [x] Milestone 3a: pin official Debian Bookworm ARM64 image source and export a rootfs artifact in CI.
 - [x] Milestone 3b: verify Debian metadata, APT, dpkg, Bash, archive SHA-256 and provenance in CI.
 - [x] Milestone 3c: add a staged checksum-verifying tar.gz extractor with path/link/special-file protections and unit tests (latest CI qualification pending).
-- [x] Milestone 3d-foundation: add download/install coordinator with free-space preflight, verified-download progress, state callbacks and failure/cancellation cleanup (not yet connected to Compose; cancellation during extraction remains to be implemented).
-- [ ] Milestone 3d: connect installer coordinator to Compose UI, persistent recovery, cooperative extraction cancellation and real archive validation.
+- [x] Milestone 3d-foundation: add download/install coordinator with free-space preflight, verified-download progress, state callbacks and failure/cancellation cleanup.
+- [x] Milestone 3d-ui: add Compose installer screen, install/cancel controls and persisted last-visible status (installation intentionally disabled until a permanent artifact source is configured).
+- [x] Milestone 3d-extraction: add cooperative cancellation checks and throttled extraction progress callbacks.
+- [ ] Milestone 3d-qualification: real Debian archive validation, durable transaction recovery and permanent checksum-pinned download source.
 - [ ] Milestone 4: runtime service/process supervisor and lifecycle recovery.
 - [ ] Milestone 5: interactive PTY terminal and Linux file browser.
 - [ ] Milestone 6: provision Debian packages and install upstream FreeHand without modifying its source.
