@@ -16,3 +16,12 @@ virtualization or a security sandbox.
 
 The app must never display a fake shell or report Linux as running without a verified rootfs and
 native launcher. UI placeholders must state that the runtime is unavailable.
+
+
+## 2026-12-16 — Keep the FreeHand server attached to its PRoot supervisor
+
+The upstream `--background` option intentionally detaches a guest process and exits. PRoot must
+remain the tracer for guest processes, so Android runs the original upstream `freehand web --daemon`
+server mode in the foreground instead. The server's own `web.json` and authenticated
+`/api/ping` / `/api/shutdown` endpoints remain authoritative. A dedicated Android foreground
+service is still required for guaranteed server persistence while the app UI is backgrounded.
