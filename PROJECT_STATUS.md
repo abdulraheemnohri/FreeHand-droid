@@ -9,70 +9,75 @@
 
 ## Verified repository and upstream facts
 
-- The repository is a fork of microsoft/FreeHand.
-- The fork's main branch remains untouched by this Android feature branch.
-- Root-level AGENTS.md says not to push unless asked; the user authorized work on this feature branch.
-- FreeHand source under src/freehand/ remains unchanged.
-- Upstream `freehand web --background` prints one JSON line containing the authenticated URL, version, reused and stale flags.
-- The upstream daemon stores private state in `~/.freehand/web.json` (0600), listens on 127.0.0.1, authenticates with a bearer token, and supports authenticated `GET /api/ping` and `POST /api/shutdown`.
-- The upstream desktop app starts the same command and displays the returned URL; Android follows that protocol and loads the original web page.
-- Upstream install.sh uses uv to install FreeHand and its managed Python 3.12 environment. The Android PRoot environment PATH includes `/root/.local/bin` and `/root/.cargo/bin` so the uv-installed CLI can be found.
+- This repository is a fork of microsoft/FreeHand; main has not been changed by this Android feature work.
+- FreeHand source under `src/freehand/` remains unchanged.
+- Upstream `freehand web --background` prints a JSON line containing the authenticated URL and session metadata.
+- The upstream daemon stores private state in `~/.freehand/web.json`, listens on loopback, authenticates with a bearer token, and supports authenticated `GET /api/ping` and `POST /api/shutdown`.
+- Android launches that original command and displays the original web UI in WebView.
+- Upstream installation uses uv and a managed Python runtime. The PRoot environment PATH includes `/root/.local/bin` and `/root/.cargo/bin`.
 - FreeHand does not provide a built-in command sandbox or approval prompt.
 
 ## Completed implementation
 
-- Created feature branch feature/android-linux-runtime.
-- Added isolated Android Gradle/Compose project foundation and navigation shell.
-- Added a runtime detector that does not simulate Linux.
-- Added Android CI workflow with JDK 17, Android SDK 35, and Gradle 8.9.
-- Added HTTPS redirect allowlisting, bounded downloads, SHA-256 verification and atomic artifact publication.
-- Added ZIP path traversal and decompression-size protections.
-- Added PRoot argv builder, loader environment, and unit tests.
-- Added pinned PRoot ARM64 NDK build workflow and provenance documentation.
-- Fixed PRoot unbundled-loader compile definition and ELF validation pipeline.
-- Added pinned talloc LGPL license text to the Android project and runtime package.
-- Implemented upstream FreeHand server address validation and the upstream `freehand web --background` launcher protocol.
-- Retain and check the PRoot host process because it traces the detached Linux daemon.
-- Authenticate `/api/ping` before opening the UI.
-- Stop through the upstream authenticated shutdown endpoint; check the upstream busy flag first and respect HTTP 409.
-- Added a restricted Android WebView that displays the original upstream web application.
-- Connected the FreeHand navigation screen to the launcher and WebView; session state survives tab navigation.
-- Added loopback-only cleartext network policy and server-address tests.
-- Added Android integration documentation.
+- Android Compose application shell and navigation.
+- Runtime detection with honest unavailable states.
+- HTTPS artifact downloader with redirect host allowlisting, size bounds, SHA-256 verification and atomic publication.
+- ZIP extraction protections.
+- PRoot argv builder, loader environment and unit tests.
+- Pinned Termux PRoot ARM64 NDK build workflow.
+- PRoot native executable and companion loader packaged into Android jniLibs.
+- Original FreeHand server launcher protocol and loopback URL validation.
+- Authenticated `/api/ping` before WebView navigation.
+- Authenticated `/api/shutdown` stop flow with upstream busy-state check.
+- Restricted WebView loading the original FreeHand frontend.
+- Debian Bookworm ARM64 rootfs source pinned to an official image digest.
+- CI workflow exports the official image filesystem, checks Debian metadata, Bash, APT and dpkg, gzip-compresses it, records provenance and SHA-256, and uploads the artifact.
+- `SafeTarGzExtractor` added with archive checksum verification, entry/expanded-size limits, traversal checks, link validation, special-file rejection, staged extraction, Debian root validation and atomic activation.
+- Rootfs extractor security tests added.
 - No files under `src/freehand/` were changed.
 
 ## Verified CI artifacts
 
-- **PRoot-enabled build:** workflow run 49730193349 completed successfully on commit c982e5a91ad457cbf653cd8737f623f8974c0c51. ARM64 PRoot and loader compiled, passed ELF checks, were packaged and staged into jniLibs; the PRoot-enabled debug APK built; unit tests passed; artifact upload passed.
-  - Artifact: `proot-android-arm64`
-  - Artifact ID: 16968445576
-  - Size: 16,202,791 bytes
-  - SHA-256: `6209daf63a18effc3b9a917f552cdfcbab60e7e6683907faced62586c702fc7a`
-- **Standalone Android build:** workflow run 49730083521 completed successfully on commit 2b1e7eefe4d65db113e609d4e42258d7c19f9e3f. Debug APK assembly, unit tests, and artifact upload passed.
-  - Artifact: `freehand-droid-debug`
-  - Artifact ID: 16967018893
-  - Size: 15,907,392 bytes
-- The PRoot-enabled artifact above predates the final PATH and server-stop busy-check changes. Latest code commit `a6f356c383a1f77f0dc02c06aeb150975f3bcf69` has fresh Android and PRoot workflow runs in progress; use those results before distributing an APK.
+### Debian rootfs
+
+- Workflow run: 49731486083 — successful.
+- Commit: `3d8b2d519ca66fc7246e4ec1a4c0cdada26aa5ef`.
+- Artifact: `debian-bookworm-arm64-rootfs`.
+- Artifact ID: 16968540957.
+- Artifact ZIP size: 27,917,794 bytes.
+- Artifact ZIP digest: `sha256:f175b63f429f4ba78dea3560c504f6b9c64bfd6ff9abd359c2a444c4859d2f86`.
+- Rootfs: Debian 12.15 / Bookworm / ARM64.
+- Rootfs archive SHA-256: `976c00f959d302356815cc509ea8253e6d6fb397be982834fd927ba3453d3d59`.
+- Source image: `debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f`.
+
+### PRoot-enabled Android build
+
+- Workflow run: 49730193349 — successful on commit `c982e5a91ad457cbf653cd8737f623f8974c0c51`.
+- Artifact: `proot-android-arm64`, artifact ID 16968445576.
+- The build compiled PRoot and its loader, passed ELF checks, packaged the binaries, built the debug APK and passed the then-current unit tests.
+- This artifact predates subsequent PATH, server stop and rootfs extractor changes. Do not distribute it as the latest app build.
+
+### Latest Android CI
+
+- Android run 49731346452 was building commit `e55ae92c995a65b07b1ba7102384593a2ce98efe` at the last check.
+- Rootfs extractor and Apache Commons Compress dependency were added later in commit `12150621a5da62732dda596ef94961947795205a`; a successful CI run for that exact commit is still required.
 
 ## Not yet implemented or qualified
 
-- Debian ARM64 rootfs build, secure tar extraction, installation UI, and immutable rootfs artifact publication.
-- Original FreeHand CLI installation inside Debian.
-- Foreground service/process lifecycle management across Android process death.
-- Physical-device validation that PRoot tracing, loopback networking, daemon idle shutdown, and authenticated stop all work on ARM64 Android.
-- Interactive PTY terminal, stdin/stdout/stderr streaming, resize, and cancellation.
-- File manager and shared-folder permission UI.
-- Physical Pixel/ARM64 device smoke tests.
+- Wire the rootfs downloader/extractor into a user-facing installation state machine.
+- Add robust recovery, free-space checks, cancellation and progress reporting.
+- Provision Debian packages and install the unmodified upstream FreeHand CLI inside Debian.
+- Foreground service/process lifecycle recovery across Android process death.
+- Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
+- Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation.
+- File manager and scoped shared-folder permission UI.
+- Pixel/ARM64 device smoke tests.
 
-## Historical CI failures and fixes
+## Next actions
 
-- Initial PRoot linker failure: undefined embedded-loader symbols; corrected the compile definition.
-- Packaging failure: talloc license path was not present in the standalone source archive; now packages the license from a pinned Samba source commit.
-- ELF verification failure: `llvm-readelf | grep -q` caused a pipefail/SIGPIPE exit; validation now writes headers to files before grepping.
-- Android test failure: replaced an unrealistically short token fixture with an upstream-shaped token.
-- Android compile failure: removed invalid explicit imports for Compose scope `weight` members.
-- Android SDK setup failure: switched to setup-android v4 and explicit Android 35 packages.
-
-## Next action
-
-Finish and inspect the latest-code Android and PRoot workflow runs. Then implement the pinned Debian ARM64 rootfs build and secure installer, install the unmodified upstream FreeHand CLI inside Debian, and qualify the full flow on physical ARM64 Android hardware. Do not claim the Linux environment is functional until device smoke tests pass.
+1. Run Android CI against the rootfs extractor commit and fix compile/test failures.
+2. Inspect the downloaded rootfs artifact and exercise extraction tests against the real archive.
+3. Implement the Android rootfs installer UI/state machine with storage preflight, progress, cancellation and rollback.
+4. Provision Debian with the required packages and install upstream FreeHand.
+5. Test the complete flow on physical ARM64 Android hardware.
+6. Keep the original source tree unchanged; do not merge or release without explicit approval.
