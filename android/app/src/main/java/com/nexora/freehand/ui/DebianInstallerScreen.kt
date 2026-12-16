@@ -102,6 +102,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                         minimumFreeBytes = MINIMUM_FREE_BYTES
                     ) { next ->
                         state = next.toDisplayText()
+                        if (next !is RootfsInstallState.Downloading && next !is RootfsInstallState.Extracting) AppEventLog.append(context, "debian-install", state)
                         if (next is RootfsInstallState.Installed) rootfsValid = true
                         if (next !is RootfsInstallState.Downloading &&
                             next !is RootfsInstallState.Extracting
@@ -256,6 +257,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                         try {
                             coordinator.install(selectedArtifact, archive, rootfs, MINIMUM_FREE_BYTES) { next ->
                                 state = next.toDisplayText()
+                                if (next !is RootfsInstallState.Downloading && next !is RootfsInstallState.Extracting) AppEventLog.append(context, "debian-install", state)
                                 if (next is RootfsInstallState.Installed) rootfsValid = true
                                 if (next !is RootfsInstallState.Downloading &&
                                     next !is RootfsInstallState.Extracting
