@@ -86,6 +86,9 @@ class FreeHandProvisioningService : Service() {
 
             FreeHandProvisioningState.updateMessage("Preparing the pinned FreeHand bootstrap script…")
             updateNotification("Preparing FreeHand bootstrap…")
+            check(AndroidNetworkConfigWriter(this).configure(rootfs, requireDns = true)) {
+                "No active DNS configuration is available for downloading FreeHand dependencies."
+            }
             val bootstrap = FreeHandBootstrapAssetInstaller().install(assets, rootfs)
             check(!cancelRequested.get()) { "Provisioning cancelled." }
 
