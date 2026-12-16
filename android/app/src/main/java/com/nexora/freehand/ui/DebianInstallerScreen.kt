@@ -27,6 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import com.nexora.freehand.runtime.AppEventLog
 import androidx.compose.ui.unit.dp
 import com.nexora.freehand.runtime.install.DebianRootfsArtifact
 import com.nexora.freehand.runtime.install.DebianRootfsInstallCoordinator
@@ -48,8 +50,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
+fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, onComplete: () -> Unit = {}) {
     val context = LocalContext.current
+    val view = LocalView.current
     val rootfs = remember(context) { File(context.filesDir, "linux/debian-arm64") }
     val archive = remember(context) { File(context.cacheDir, "debian-bookworm-arm64.tar.gz") }
     val coordinator = remember { DebianRootfsInstallCoordinator() }
@@ -69,6 +72,10 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
     }
     var busy by remember { mutableStateOf(false) }
     var installJob by remember { mutableStateOf<Job?>(null) }
+    var completionHandled by remember { mutableStateOf(false) }
+    val keepAwake = remember(context) { context.getSharedPreferences("app_settings", android.content.Context.MODE_PRIVATE).getBoolean("keep_awake_during_install", true) }
+    androidx.compose.runtime.SideEffect { view.keepScreenOn = busy && keepAwake }
+    androidx.compose.runtime.DisposableEffect(view) { onDispose { view.keepScreenOn = false } }
     val archivePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -122,6 +129,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
             DebianRootfsRecovery().recover(rootfs, archive)
         }
         rootfsValid = recovery.status == RootfsRecoveryStatus.INSTALLED
+        AppEventLog.append(context, "debian-recovery", "Recovery status: " + recovery.status + "; removed staging: " + recovery.removedStagingDirectories + "; removed partial archives: " + recovery.removedPartialArchives)
         if (rootfsValid && isFreeHandInstalled(rootfs)) {
             FreeHandProvisioningState.finish(
                 FreeHandProvisioningPhase.SUCCEEDED,
@@ -194,6 +202,24 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
         }
     }
 
+    LaunchedEffect(provisioningState.phase, provisioningState.message) {
+        if (provisioningState.phase != FreeHandProvisioningPhase.IDLE) {
+            AppEventLog.append(context, "freehand-provisioning", provisioningState.phase.toString() + ": " + provisioningState.message)
+        }
+    }
+    LaunchedEffect(rootfsValid, provisioningState.phase) {
+        if (!completionHandled && rootfsValid && provisioningState.phase == FreeHandProvisioningPhase.SUCCEEDED) {
+            val installed = withContext(Dispatchers.IO) {
+                FreeHandInstallVerifier.isInstalled(rootfs, FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT)
+            }
+            if (installed) {
+                completionHandled = true
+                AppEventLog.append(context, "setup-complete", "Debian and original FreeHand verified; setup screen can close.")
+                onComplete()
+            }
+        }
+    }
+
     Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Debian ARM64 installer", style = MaterialTheme.typography.headlineSmall)
         Text("Install a real Debian Bookworm ARM64 userspace in app-private storage. No simulated Linux environment is used.", style = MaterialTheme.typography.bodyLarge)
@@ -241,6 +267,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                             throw cancelled
                         } catch (failure: Exception) {
                             state = failure.message ?: "Installation failed."
+                            AppEventLog.append(context, "debian-error", state)
                             preferences.edit().putString("last_state", state).apply()
                         } finally {
                             busy = false
