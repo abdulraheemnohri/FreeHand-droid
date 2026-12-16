@@ -136,14 +136,22 @@ jobs:
             install -m 0755 "$PROOT_DIR/loader/loader-m32" dist/proot-arm64/loader32
           fi
           install -m 0644 build/proot/COPYING dist/proot-arm64/PRoot-COPYING
-          install -m 0644 "build/talloc-$TALLOC_VERSION/COPYING" dist/proot-arm64/TALLOC-COPYING
+          TALLOC_LICENSE="$(find "build/talloc-$TALLOC_VERSION" -maxdepth 4 -type f -iname LICENSE -print -quit)"
+          if [ -z "$TALLOC_LICENSE" ]; then
+            TALLOC_LICENSE="$(find "build/talloc-$TALLOC_VERSION" -maxdepth 4 -type f -iname COPYING -print -quit)"
+          fi
+          if [ -z "$TALLOC_LICENSE" ]; then
+            echo "Pinned talloc source archive did not contain a license file" >&2
+            exit 1
+          fi
+          install -m 0644 "$TALLOC_LICENSE" dist/proot-arm64/TALLOC-LICENSE
           "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot.so | grep -q 'AArch64'
           "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot-loader.so | grep -q 'AArch64'
           printf 'termux/proot commit: %s\ntalloc version: %s\nAndroid NDK: %s\nAndroid API: %s\n' \
             "$PROOT_COMMIT" "$TALLOC_VERSION" "$NDK_VERSION" "$ANDROID_API" \
             > dist/proot-arm64/BUILD-PROVENANCE.txt
           cd dist/proot-arm64
-          sha256sum libproot.so libproot-loader.so *-COPYING BUILD-PROVENANCE.txt > SHA256SUMS
+          sha256sum libproot.so libproot-loader.so PRoot-COPYING TALLOC-LICENSE BUILD-PROVENANCE.txt > SHA256SUMS
           cd ..
           zip -9 -r proot-arm64.zip proot-arm64
           sha256sum proot-arm64.zip > proot-arm64.zip.sha256
