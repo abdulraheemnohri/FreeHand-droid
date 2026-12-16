@@ -11,9 +11,9 @@
 
 - This repository is a fork of microsoft/FreeHand; Android implementation changes are isolated to the feature branch. A main-branch restoration commit was used to keep the downloader source identical after a mistaken default-branch write.
 - FreeHand source under `src/freehand/` remains unchanged.
-- Upstream `freehand web --background` prints a JSON line containing the authenticated URL and session metadata.
-- The upstream daemon stores private state in `~/.freehand/web.json`, listens on loopback, authenticates with a bearer token, and supports authenticated `GET /api/ping` and `POST /api/shutdown`.
-- Android launches that original command and displays the original web UI in WebView.
+- Upstream `freehand web --background` is a detached desktop-oriented launcher: it forks a new session, prints JSON and exits. It is not suitable as the supervised guest process under PRoot.
+- The upstream hidden `freehand web --daemon` mode runs the same original daemon server in the foreground, writes authoritative private state to `~/.freehand/web.json`, listens on loopback and supports authenticated `GET /api/ping` and `POST /api/shutdown`.
+- Android now supervises that original foreground daemon under PRoot, reads its upstream state file, reuses a healthy existing daemon and shuts it down through the authenticated busy-aware endpoint. The original Python source remains unchanged.
 - Upstream installation uses uv and a managed Python runtime. The PRoot environment PATH includes `/root/.local/bin` and `/root/.cargo/bin`.
 - FreeHand does not provide a built-in command sandbox or approval prompt.
 
@@ -26,9 +26,9 @@
 - PRoot argv builder, loader environment and unit tests.
 - Pinned Termux PRoot ARM64 NDK build workflow.
 - PRoot native executable and companion loader packaged into Android jniLibs.
-- Original FreeHand server launcher protocol and loopback URL validation.
-- Authenticated `/api/ping` before WebView navigation.
-- Authenticated `/api/shutdown` stop flow with upstream busy-state check.
+- Supervised upstream `freehand web --daemon` foreground lifecycle under PRoot; the detached `--background` mode is intentionally not used.
+- Authenticated upstream `web.json` state parsing and `/api/ping` before WebView navigation.
+- Authenticated `/api/shutdown` stop flow with upstream atomic busy-state check; healthy existing sessions can be adopted.
 - Restricted WebView loading the original FreeHand frontend.
 - Debian Bookworm ARM64 rootfs source pinned to an official image digest.
 - CI workflow exports the official image filesystem, checks Debian metadata, Bash, APT and dpkg, gzip-compresses it, records provenance and SHA-256, and uploads the artifact.
@@ -47,6 +47,9 @@
 - Added `FreeHandProvisioningService` as a foreground data-sync service; it runs the bootstrap plan through PRoot, streams bounded redacted logs, supports cancellation, and restores installed status from the guest manifest.
 - Added `AndroidNetworkConfigWriter` to populate Debian DNS, hosts and hostname files from Android's active network before provisioning and FreeHand server startup.
 - Added unit tests for provisioning log redaction and bounded log history.
+- Review fix: generic `token=` URL parameters and quoted JSON token fields are now redacted from provisioning logs.
+- Review fix: FreeHand launch now uses upstream foreground daemon mode so PRoot remains the actual supervisor; startup reads the upstream state file and stop uses its supported shutdown endpoint.
+- Review fix: local server URLs are restricted to the authenticated root page, and cancelling provisioning escalates to forced process termination if needed.
 - No files under `src/freehand/` were changed.
 
 ## Verified CI artifacts
@@ -89,7 +92,7 @@
 ## Next actions
 
 1. Validate Debian + PRoot + FreeHand provisioning on physical Android ARM64 hardware.
-2. Validate original `freehand web --background` and authenticated loopback WebView on the device.
+2. Validate original `freehand web --daemon`, upstream `web.json`, authenticated loopback WebView and graceful shutdown on the device.
 3. Implement the interactive PTY terminal and scoped file manager.
 4. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
 5. Keep the original FreeHand source tree unchanged; do not merge or release without explicit approval.
