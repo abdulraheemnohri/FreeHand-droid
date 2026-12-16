@@ -1,7 +1,7 @@
 # Project Status — FreeHand Droid
 
 - Repository: abdulraheemnohri/FreeHand-droid
-- Working branch: feature/android-server-foreground-service (based on main commit 88fe74118bfca9ded60de4165f3b709abcfbfbd2)
+- Working branch: `main` (all future implementation and fixes are committed directly to `main`; do not create additional branches).
 - Product target: Android controller + Debian ARM64 userspace + rootless PRoot + unmodified upstream FreeHand.
 - Android package: com.nexora.freehand
 - Minimum Android version: 8.0 (API 26)
@@ -9,7 +9,7 @@
 
 ## Verified repository and upstream facts
 
-- This repository is a fork of microsoft/FreeHand; The Android integration is maintained under `android/`; the current runtime work is isolated on `feature/android-server-foreground-service`. The Android runtime merge is already present on `main`.
+- This repository is a fork of microsoft/FreeHand. Android integration is maintained under `android/`; the Android foreground-server implementation was merged into `main` on 2026-12-16 (PR #2, merge commit `390583287abc1a730f78025d02a2095cf1605e24`).
 - FreeHand source under `src/freehand/` remains unchanged.
 - Upstream `freehand web --background` is a detached desktop-oriented launcher: it forks a new session, prints JSON and exits. It is not suitable as the supervised guest process under PRoot.
 - The upstream hidden `freehand web --daemon` mode runs the same original daemon server in the foreground, writes authoritative private state to `~/.freehand/web.json`, listens on loopback and supports authenticated `GET /api/ping` and `POST /api/shutdown`.
