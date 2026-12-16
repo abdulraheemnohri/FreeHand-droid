@@ -45,6 +45,7 @@ class FreeHandProvisioningService : Service() {
             ACTION_CANCEL -> {
                 cancelRequested.set(true)
                 FreeHandProvisioningState.updateMessage("Stopping FreeHand installation…")
+                updateNotification("Stopping FreeHand installation…")
                 activeProcess?.destroy()
                 return START_NOT_STICKY
             }
@@ -58,7 +59,7 @@ class FreeHandProvisioningService : Service() {
                     buildNotification("Preparing Debian runtime…", ongoing = true),
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
                 )
-                provisioningJob = serviceScope.launch { runProvisioning(startId) }
+                provisioningJob = serviceScope.launch { runProvisioning() }
             }
         }
         return START_NOT_STICKY
@@ -73,7 +74,7 @@ class FreeHandProvisioningService : Service() {
         super.onDestroy()
     }
 
-    private suspend fun runProvisioning(startId: Int) {
+    private suspend fun runProvisioning() {
         var finalPhase = FreeHandProvisioningPhase.FAILED
         var finalMessage = "FreeHand installation failed."
         var exitCode: Int? = null
@@ -144,7 +145,7 @@ class FreeHandProvisioningService : Service() {
             FreeHandProvisioningState.finish(finalPhase, finalMessage, exitCode)
             updateNotification(finalMessage)
             stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf(startId)
+            stopSelf()
         }
     }
 
