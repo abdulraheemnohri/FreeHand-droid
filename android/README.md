@@ -44,6 +44,17 @@ Implemented in the feature branch:
 
 CI run 49738107773 successfully produced Debian Bookworm 12.15 ARM64, passed archive metadata checks, ran the pinned source-checkout + `uv sync --locked` FreeHand provisioning smoke test under ARM64 QEMU, and passed the Android extractor against the actual archive. The Compose installer supports local tar.gz import with pinned SHA-256 verification. The FreeHand bootstrap now runs through a foreground service using rootless PRoot, with redacted logs, cancellation, and restart recognition from the install manifest. The FreeHand web launcher prepares DNS from Android's active network. Physical-device validation of the complete Debian + PRoot + FreeHand flow remains outstanding.
 
+## Install Debian and FreeHand
+
+1. Install the PRoot-enabled Android APK from the successful `Build Android PRoot ARM64` workflow artifact.
+2. Open the [Debian rootfs workflow](https://github.com/abdulraheemnohri/FreeHand-droid/actions/workflows/build-debian-rootfs.yml) and download the `debian-bookworm-arm64-rootfs` artifact ZIP.
+3. Extract the ZIP on the device and select `debian-bookworm-arm64-rootfs.tar.gz` from Settings → Debian ARM64 installer.
+4. The app verifies the pinned SHA-256, safely extracts Debian, and validates the rootfs before activation.
+5. In the same Settings screen, select **Install original FreeHand**. Keep Wi-Fi or mobile data connected while the foreground provisioning service installs Debian prerequisites, managed Python and the pinned upstream FreeHand source.
+6. Open the FreeHand tab and launch the original upstream web interface.
+
+The rootfs artifact is retained by GitHub Actions for 30 days. The current pinned archive SHA-256 is:
+`78a53dda30c4412b8a6d6907cde95cf9008cb04325ce1b5ba346a31c8b2aa8bc`.
 ## Build on Windows 10
 
 1. Install Android Studio and JDK 17.
