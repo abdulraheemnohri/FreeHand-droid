@@ -61,7 +61,8 @@ jobs:
             "https://www.samba.org/ftp/talloc/talloc-$TALLOC_VERSION.tar.gz" \
             --output "talloc-$TALLOC_VERSION.tar.gz"
           echo "$TALLOC_SHA512  talloc-$TALLOC_VERSION.tar.gz" | sha512sum --check -
-          mkdir -p build\n          tar -xzf "talloc-$TALLOC_VERSION.tar.gz" -C build
+          mkdir -p build
+          tar -xzf "talloc-$TALLOC_VERSION.tar.gz" -C build
 
       - name: Cross-compile talloc for Android ARM64
         shell: bash
