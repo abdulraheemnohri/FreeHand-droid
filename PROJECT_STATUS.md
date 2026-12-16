@@ -35,7 +35,8 @@
 - `SafeTarGzExtractor` added with archive checksum verification, entry/expanded-size limits, traversal checks, link validation, special-file rejection, staged extraction, Debian root validation and atomic activation.
 - Rootfs extractor security tests added; the latest CI run is rechecking TAR type handling after an explicit type-flag fix.
 - `DebianRootfsInstallCoordinator` added: storage preflight, verified download progress, checksum-gated staged extraction, install-state callbacks and cleanup on failure/cancellation.
-- `SafeTarGzExtractor` now supports cooperative cancellation checks and throttled extraction progress callbacks.
+- `SafeTarGzExtractor` now supports cooperative cancellation during archive hashing, entry extraction, link creation and mode restoration, plus throttled progress callbacks.
+- Added a cancellation cleanup test to verify staging is removed and no partial rootfs is published.
 - Debian installer Compose screen is connected to Settings, exposes install/cancel/status, and persists the last visible state in app preferences.
 - The UI intentionally disables installation until a permanent checksum-pinned artifact descriptor is configured; no temporary Actions URL is embedded.
 - No files under `src/freehand/` were changed.
@@ -65,7 +66,7 @@
 
 - TAR type-flag fix commit: `80a2ea05287c97af4c8d3dbf2c719c51e4ffeeec`.
 - Android validation run: 49732460312 — successful, including unit tests and debug APK upload.
-- Latest installer UI/extraction changes are being validated by Android run 49733228956 and PRoot-enabled build run 49733228943; both were in progress at last check.
+- Installer UI/extraction changes: Android run 49733344250 and PRoot-enabled build run 49733344278; both were in progress at last check. Earlier run 49733228956 and PRoot run 49733228943 also remained in progress.
 - Earlier queued runs cover intermediate commits; do not treat their artifacts as current.
 
 ## Not yet implemented or qualified
