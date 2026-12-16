@@ -15,7 +15,8 @@
 - [ ] Milestone 3d-qualification: CI extraction of the actual Debian archive (workflow run 49733886946) and permanent checksum-pinned download source.
 - [ ] Milestone 4: runtime service/process supervisor and lifecycle recovery.
 - [ ] Milestone 5: interactive PTY terminal and Linux file browser.
-- [ ] Milestone 6: provision Debian packages and install upstream FreeHand without modifying its source.
+- [x] Milestone 6a: add a pinned Debian ARM64 provisioning script for uv + upstream FreeHand and CI syntax validation.
+- [ ] Milestone 6b: pass Debian ARM64 QEMU provisioning smoke test and connect the script to the Android PRoot supervisor.
 - [ ] Milestone 7: launch the original FreeHand web interface on loopback and embed it in Android.
 - [ ] Milestone 8: secure credential handoff, scoped shared storage, physical device tests and release documentation.
 
