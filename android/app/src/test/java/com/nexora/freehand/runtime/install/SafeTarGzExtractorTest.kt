@@ -10,6 +10,7 @@ import org.junit.Assume.assumeFalse
 import org.junit.Test
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.zip.GZIPOutputStream
@@ -61,6 +62,22 @@ class SafeTarGzExtractorTest {
         assertTrue(File(root, "usr/bin/apt-get").isFile)
         assertTrue(File(root, "usr/bin/dpkg").isFile)
     }
+
+    @Test
+    fun copiesDebianHardlinksWhenFilesystemRejectsLinkCreation() =
+        withArchive(validEntries() + hardlink("usr/bin/bash-copy", "usr/bin/bash")) { archive, hash ->
+            val extractor = SafeTarGzExtractor { _, _ ->
+                throw IOException("hard links are not supported by this filesystem")
+            }
+            val root = extractor.extract(archive, File(archive.parentFile, "rootfs"), hash)
+            val copied = File(root, "usr/bin/bash-copy")
+            assertTrue(copied.isFile)
+            assertEquals("bash", copied.readText())
+            if (!System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+                val mode = Files.getAttribute(copied.toPath(), "unix:mode") as Int
+                assertEquals(Integer.parseInt("755", 8), mode and 0xFFF)
+            }
+        }
 
     @Test
     fun preservesStickySetuidAndSetgidModeBits() {
@@ -186,6 +203,9 @@ class SafeTarGzExtractorTest {
 
     private fun symlink(name: String, target: String) =
         Item(name, mode = 511, type = TarConstants.LF_SYMLINK, linkName = target)
+
+    private fun hardlink(name: String, target: String) =
+        Item(name, mode = 493, type = TarConstants.LF_LINK, linkName = target)
 
     private fun device(name: String) =
         Item(name, mode = 384, type = TarConstants.LF_CHR)
