@@ -1,0 +1,43 @@
+# FreeHand provisioning inside Debian
+
+The Android app must run the original Microsoft FreeHand CLI, not a rewritten or vendored copy.
+The provisioning script is packaged at:
+
+`app/src/main/assets/bootstrap-freehand.sh`
+
+## Pinned inputs
+
+- Distribution: Debian Bookworm 12, ARM64.
+- Architecture check: `uname -m == aarch64` and `dpkg --print-architecture == arm64`.
+- uv: `0.13.16`, downloaded from the official Astral GitHub release.
+- uv archive SHA-256: `749fd234af76f25cbcce0d2d2e9be86e3c0d66fbfe41d8154f29f29b9face1fe`.
+- Microsoft FreeHand source revision: `09a136c062cfeeb550eeffc3d58883e01315a882`.
+- FreeHand install spec: `git+https://github.com/microsoft/FreeHand@09a136c062cfeeb550eeffc3d58883e01315a882`.
+- Python runtime: uv-managed Python 3.12.
+
+The script verifies the uv archive hash before installing it, installs the required Debian packages,
+then uses uv to install FreeHand from the exact upstream Git commit. It validates the CLI with
+`freehand --help` and writes a non-secret installation manifest to
+`/var/lib/freehand-droid/freehand-install-manifest.txt`.
+
+## Execution requirements
+
+- Execute as guest root inside the Debian PRoot environment.
+- Network access is required for Debian packages, the pinned uv release, the managed Python runtime,
+  the pinned FreeHand Git revision and Python package dependencies.
+- No provider credentials or API keys are requested, generated, stored or logged by this script.
+- User authentication remains a separate interactive `freehand login` action.
+- The script does not modify the repository's `src/freehand/` tree. It installs the upstream revision
+  into uv's isolated tool environment inside Debian.
+
+## Android integration status
+
+The script is packaged as an app asset and syntax-checked in CI. It is not yet automatically launched
+by the Android app: process supervision, install progress, retry and user-triggered login must be
+connected after the Debian rootfs installation and PRoot lifecycle are qualified.
+
+## Security notes
+
+PRoot provides userspace compatibility, not a kernel security boundary. FreeHand has no built-in
+command sandbox or approval prompt. Only run it with trusted project files and understand that its
+commands can use the permissions and network access available to the Android app process.
