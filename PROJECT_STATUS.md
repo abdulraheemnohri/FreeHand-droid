@@ -147,3 +147,14 @@ The Terminal tab starts a non-exported Android foreground service on explicit us
 ### Terminal input controls
 
 Added an on-screen terminal key strip for Escape, arrow navigation, Home/End, Tab, Backspace and Ctrl+C/D/L. Physical keyboard key events are mapped where Android/Compose delivers them to the command field. Text entry remains line-oriented through the IME; full raw-key/IME composition integration is still a known limitation for interactive full-screen editors.
+
+
+## Modern dashboard, setup handoff, settings and diagnostics (2026-12-16)
+
+- Replaced the basic home summary with a modern Material 3 Linux workspace dashboard showing Debian, PRoot and original FreeHand readiness, plus quick access to Terminal, Files, FreeHand and Settings.
+- Added a Settings hub with separate Linux installer entry, locally persisted application preferences, and a diagnostic log viewer with refresh and clear actions.
+- Added a bounded app-private diagnostic event log (512 KiB maximum, trims to a 256 KiB tail) for Debian recovery/install milestones and FreeHand provisioning state. It does not intentionally record tokens or command arguments; diagnostics can be disabled in app settings.
+- Added a first-run setup handoff: after Debian and original FreeHand are both verified, the installer screen automatically returns to the dashboard when the preference is enabled.
+- Added optional keep-screen-awake behaviour while Debian installation is actively running.
+- Updated the dark Material 3 design system with a violet/teal palette and rounded component shapes.
+- GitHub Actions verification is required before treating this UI milestone as build-qualified; physical-device visual and lifecycle testing remains outstanding.
