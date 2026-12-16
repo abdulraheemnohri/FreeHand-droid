@@ -26,6 +26,7 @@ import com.nexora.freehand.runtime.install.DebianRootfsInstallCoordinator
 import com.nexora.freehand.runtime.install.RootfsInstallState
 import com.nexora.freehand.runtime.install.VerifiedArtifact
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -65,6 +66,8 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                             state = next.toDisplayText()
                             preferences.edit().putString("last_state", state).apply()
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (failure: Exception) {
                         state = failure.message ?: "Installation failed."
                         preferences.edit().putString("last_state", state).apply()
