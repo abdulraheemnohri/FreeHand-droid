@@ -128,8 +128,10 @@ jobs:
       - name: Verify and package ARM64 runtime
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           PROOT_DIR="build/proot/src"
+          printf 'PRoot source tree: %s\\n' "$PROOT_DIR"
+          ls -lah "$PROOT_DIR/proot" "$PROOT_DIR/loader/loader" build/proot/COPYING android/licenses/TALLOC-LICENSE
           mkdir -p dist/proot-arm64
           install -m 0755 "$PROOT_DIR/proot" dist/proot-arm64/libproot.so
           install -m 0755 "$PROOT_DIR/loader/loader" dist/proot-arm64/libproot-loader.so
