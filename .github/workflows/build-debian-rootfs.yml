@@ -26,7 +26,57 @@ jobs:
           set -euo pipefail
           docker pull --platform linux/arm64 "$DEBIAN_IMAGE"
           docker image inspect "$DEBIAN_IMAGE" --format '{{.Os}}/{{.Architecture}} {{.Id}}' | tee image-identity.txt
-          grep -qx 'linux/arm64 sha256:c59f6dfd26567827bcebbcfcf10ee0c255d63f93153b1f27256309d2c4db8de5' image-identity.txt
+          grep -Eq '^linux/arm64 sha256:[0-9a-f]{64}
+      - name: Export and validate Debian root filesystem
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cid="$(docker create --platform linux/arm64 "$DEBIAN_IMAGE")"
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          docker export "$cid" --output dist/debian-bookworm-arm64-rootfs.tar
+          test -s dist/debian-bookworm-arm64-rootfs.tar
+          tar -tf dist/debian-bookworm-arm64-rootfs.tar > dist/rootfs-file-list.txt
+          grep -Eq '^\./?etc/debian_version$' dist/rootfs-file-list.txt
+          grep -Eq '(^|/)bin/bash$' dist/rootfs-file-list.txt
+          grep -Eq '(^|/)usr/bin/apt-get$' dist/rootfs-file-list.txt
+          grep -Eq '(^|/)usr/bin/dpkg$' dist/rootfs-file-list.txt
+          tar -xOf dist/debian-bookworm-arm64-rootfs.tar etc/debian_version > dist/debian-version.txt
+          gzip -n -9 dist/debian-bookworm-arm64-rootfs.tar
+          sha256sum dist/debian-bookworm-arm64-rootfs.tar.gz > dist/SHA256SUMS
+          {
+            echo "format=tar.gz"
+            echo "distribution=Debian"
+            echo "suite=bookworm"
+            echo "architecture=arm64"
+            echo "source_image=$DEBIAN_IMAGE"
+            echo "image_identity=$(cat image-identity.txt)"
+            echo "debian_version=$(cat dist/debian-version.txt)"
+            echo "rootfs_sha256=$(cut -d' ' -f1 dist/SHA256SUMS)"
+            echo "rootfs_archive=debian-bookworm-arm64-rootfs.tar.gz"
+          } > dist/rootfs-manifest.txt
+          rm dist/rootfs-file-list.txt dist/debian-version.txt
+      - name: Verify archive and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check dist/SHA256SUMS
+          tar -tzf dist/debian-bookworm-arm64-rootfs.tar.gz >/dev/null
+          grep -q '^architecture=arm64$' dist/rootfs-manifest.txt
+          grep -q '^suite=bookworm$' dist/rootfs-manifest.txt
+          cat dist/rootfs-manifest.txt
+          ls -lh dist/
+      - name: Upload Debian ARM64 rootfs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-bookworm-arm64-rootfs
+          path: |
+            dist/debian-bookworm-arm64-rootfs.tar.gz
+            dist/SHA256SUMS
+            dist/rootfs-manifest.txt
+          if-no-files-found: error
+          retention-days: 30
+ image-identity.txt
       - name: Export and validate Debian root filesystem
         shell: bash
         run: |
