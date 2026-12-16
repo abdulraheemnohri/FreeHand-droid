@@ -50,15 +50,16 @@
 
 ### Debian rootfs
 
-- Latest workflow run: 49734531300 — successful, including Android extractor tests against the real archive.
-- Commit: `656f70948f0f62b4a2955f90244c7d4c03103f58`.
-- Artifact: `debian-bookworm-arm64-rootfs`, artifact ID 16969419215.
-- Artifact ZIP size: 27,914,197 bytes; digest: `sha256:5cbadeb717a1bc8f28e297abf626290728d21a04f4e59575f73c631036566b6f`.
+- Latest fully successful build: workflow run 49737771426.
+- Commit: `46faca83c06e35dc1adc3451498af4b2c2cef864`.
+- Artifact: `debian-bookworm-arm64-rootfs`, artifact ID 16970194590.
+- Artifact ZIP size: 27,901,914 bytes; digest: `sha256:d9a4c87631c2323dccd9b0b2af3206ade2b0ead4d1806002230679d8dc531b02`.
 - Debian: 12.15 / Bookworm / ARM64.
-- Rootfs archive SHA-256: `5fdd7148ad74a2fb8a2c181d47c88d43ba59b4c98ac9531c3c82f56139ce7019`.
+- Rootfs archive SHA-256: `78a53dda30c4412b8a6d6907cde95cf9008cb04325ce1b5ba346a31c8b2aa8bc`.
 - Source image: `debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f`.
-- Archive inspection found 506 symlinks and 2 hardlinks; the Android extractor test successfully extracted and validated the real archive.
-
+- Actual archive: 3,265 regular files, 506 symlinks, 2 hardlinks; `/tmp` sticky bit, `/usr/bin/passwd` setuid and `/usr/bin/chage` setgid bits plus numeric ownership were verified.
+- The Android extractor successfully extracted the actual archive and passed its root validation.
+- The current workflow adds explicit metadata grep checks and is rerunning as 49738107773.
 ### PRoot-enabled Android build
 
 - Workflow run: 49730193349 — successful on commit `c982e5a91ad457cbf653cd8737f623f8974c0c51`.
