@@ -91,7 +91,7 @@
 - Configure a permanent, checksum-pinned Debian rootfs download source if desired. Until then, the app uses verified local archive import.
 - Android foreground-service ownership for the long-running FreeHand web server. The current server process is supervised by PRoot in the app process; Android may reclaim that process when the app is backgrounded, so persistence beyond the app process is not yet guaranteed.
 - Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
-- Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation. The upstream `freehand login` flow is interactive, so provider sign-in from inside this app is not complete until PTY support exists.
+- Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation. The upstream Web UI has provider settings and sign-in API routes, so basic provider setup may be possible through the original page; this still needs device testing. CLI-only login flows require the future PTY terminal.
 - File manager and scoped shared-folder permission UI.
 - Pixel/ARM64 device smoke tests.
 
