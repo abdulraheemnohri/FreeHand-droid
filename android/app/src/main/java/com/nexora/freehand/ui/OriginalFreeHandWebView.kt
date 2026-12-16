@@ -1,9 +1,13 @@
 package com.nexora.freehand.ui
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Message
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -16,6 +20,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.nexora.freehand.runtime.FreeHandServerAddress
 import java.io.ByteArrayInputStream
 import java.net.URI
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Displays the original upstream web application. No Android-side copy of the FreeHand UI is created.
@@ -36,9 +41,69 @@ fun OriginalFreeHandWebView(serverUrl: String, modifier: Modifier = Modifier) {
             settings.allowFileAccessFromFileURLs = false
             settings.allowUniversalAccessFromFileURLs = false
             settings.javaScriptCanOpenWindowsAutomatically = false
-            settings.setSupportMultipleWindows(false)
+            settings.setSupportMultipleWindows(true)
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.safeBrowsingEnabled = true
+
+            webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(
+                    view: WebView,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: Message
+                ): Boolean {
+                    if (!isUserGesture) return false
+                    val popup = WebView(context).apply {
+                        settings.javaScriptEnabled = false
+                        settings.domStorageEnabled = false
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.setSupportMultipleWindows(false)
+                        settings.javaScriptCanOpenWindowsAutomatically = false
+                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                        settings.safeBrowsingEnabled = true
+                        webViewClient = object : WebViewClient() {
+                            private val handled = AtomicBoolean(false)
+
+                            override fun shouldOverrideUrlLoading(
+                                view: WebView,
+                                request: WebResourceRequest
+                            ): Boolean {
+                                if (handled.compareAndSet(false, true)) {
+                                    openExternalIfWeb(context, request.url)
+                                }
+                                view.stopLoading()
+                                view.destroy()
+                                return true
+                            }
+
+                            override fun onPageStarted(
+                                view: WebView,
+                                url: String,
+                                favicon: Bitmap?
+                            ) {
+                                if (url != "about:blank" && handled.compareAndSet(false, true)) {
+                                    openExternalIfWeb(context, Uri.parse(url))
+                                    view.stopLoading()
+                                    view.destroy()
+                                }
+                            }
+                        }
+                    }
+                    val transport = resultMsg.obj as? WebView.WebViewTransport ?: run {
+                        popup.destroy()
+                        return false
+                    }
+                    transport.webView = popup
+                    resultMsg.sendToTarget()
+                    return true
+                }
+
+                override fun onCloseWindow(window: WebView) {
+                    window.stopLoading()
+                    window.destroy()
+                }
+            }
 
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(
