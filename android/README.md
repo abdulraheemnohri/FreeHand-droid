@@ -42,7 +42,7 @@ Implemented in the Android project:
 - Pinned uv + upstream FreeHand provisioning script, safe APK-asset copy into Debian, tested PRoot command-plan builder, and foreground provisioning service.
 - Foreground service streams redacted logs, supports cancellation, and prepares Debian DNS from Android's active network before provisioning and FreeHand server launch.
 
-Debian workflow 49744078185 successfully produced Debian Bookworm 12.15 ARM64, verified archive ownership and special permission metadata, ran pinned FreeHand provisioning under ARM64 QEMU, started the original upstream `freehand web --daemon`, passed authenticated `/api/ping`, shut down through authenticated `/api/shutdown`, and verified process/state-file cleanup. The same run passed the Android extractor against the actual Debian archive. Android CI 49745642727 and PRoot-enabled CI 49745642763 both passed after the server lifecycle, OAuth popup, symlink and log-redaction review. The PRoot-enabled APK is a debug build; physical-device validation remains outstanding. The server foreground-service implementation is present on `feature/android-server-foreground-service`; it still requires CI and physical-device qualification. Android force-stop, reboot, OEM process killing and battery restrictions can still terminate the service.
+Debian workflow 49744078185 successfully produced Debian Bookworm 12.15 ARM64, verified archive ownership and special permission metadata, ran pinned FreeHand provisioning under ARM64 QEMU, started the original upstream `freehand web --daemon`, passed authenticated `/api/ping`, shut down through authenticated `/api/shutdown`, and verified process/state-file cleanup. The same run passed the Android extractor against the actual Debian archive. Android CI 49745642727 and PRoot-enabled CI 49745642763 both passed after the server lifecycle, OAuth popup, symlink and log-redaction review. The PRoot-enabled APK is a debug build; physical-device validation remains outstanding. The foreground server service and native PTY terminal require CI and physical-device qualification. Android force-stop, reboot, OEM process killing and battery restrictions can still terminate foreground services.
 
 ## Automatic Debian installation
 
@@ -60,6 +60,10 @@ The rootfs publishing workflow commits the verified archive and checksum manifes
 
 The rootfs archive is published in the repository after CI validation; the PRoot build artifact remains a 30-day GitHub Actions artifact. The current pinned Debian archive SHA-256 is:
 `78a53dda30c4412b8a6d6907cde95cf9008cb04325ce1b5ba346a31c8b2aa8bc`.
+## Android terminal status
+
+The Terminal tab uses a native PTY master/slave pair and starts the packaged PRoot executable with the Debian interactive Bash command. Input and output are connected through JNI; the UI provides line submission and Ctrl+C/Ctrl+D controls. The PTY resize API is available, but measured viewport sizing, full hardware-key escape-sequence mapping, a terminal foreground-service owner and physical-device qualification remain future work. Do not treat CI compilation as proof of device-level PRoot/PTY compatibility.
+
 ## Build on Windows 10
 
 1. Install Android Studio and JDK 17.
