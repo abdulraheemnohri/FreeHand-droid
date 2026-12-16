@@ -171,7 +171,11 @@ class SafeTarGzExtractor(
                     "Rootfs expanded size limit exceeded while materializing hardlink"
                 }
                 Files.copy(source, link, StandardCopyOption.COPY_ATTRIBUTES)
-                val sourceMode = runCatching {
+                // Hardlinks are materialized before the deferred TAR mode pass.
+                // Prefer the source entry's archived mode so executable/setuid bits
+                // are not lost merely because the source file has not been chmod'd yet.
+                val archivedSourceMode = fileModes.lastOrNull { it.first == source }?.second
+                val sourceMode = archivedSourceMode ?: runCatching {
                     Files.getAttribute(source, "unix:mode", LinkOption.NOFOLLOW_LINKS) as? Int
                 }.getOrNull()
                 if (sourceMode != null) applyMode(link, sourceMode)
