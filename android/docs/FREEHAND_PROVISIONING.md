@@ -41,11 +41,12 @@ cancellation, and restores successful status from the guest install manifest aft
 `AndroidNetworkConfigWriter` writes Debian DNS, hosts and hostname files from Android's active
 network before provisioning and before launching the original FreeHand server.
 
-CI run 49738107773 passed the current Debian ARM64 QEMU smoke test using the pinned uv binary,
-upstream source commit and `uv sync --locked`; the CLI `freehand --help` check succeeded. The same
-run passed the Android extractor against the actual Debian archive and verified its ownership and
-special permission metadata. Execution through PRoot on a physical Android device remains
-outstanding.
+CI run 49744078185 passed the Debian ARM64 QEMU smoke test using the pinned uv binary, upstream
+source commit, `uv sync --locked` and `freehand --help`. It also launched the original upstream
+`freehand web --daemon`, read its `web.json`, passed authenticated `/api/ping`, shut it down through
+authenticated `/api/shutdown`, waited for process exit and verified state-file cleanup. The same run
+passed the Android extractor against the actual Debian archive and verified ownership and special
+permission metadata. This is native ARM64 QEMU validation, not PRoot or physical Android validation.
 ## Original web server lifecycle
 
 Do not launch `freehand web --background` as the supervised PRoot command. Upstream intentionally
@@ -66,6 +67,13 @@ parameter and the root page only. The WebView only loads that exact loopback ori
 
 CI currently verifies compilation and unit-level URL/security behavior. Full daemon startup, PRoot
 tracing, WebView navigation and shutdown still require physical ARM64 Android device validation.
+## Provider sign-in
+
+The original FreeHand web application exposes its own provider settings and sign-in routes through
+the upstream server API. Android keeps that UI intact. User-initiated OAuth popups are handed to the
+Android browser; API-key entry remains inside the original authenticated WebView. The app does not
+copy provider secrets into its own preferences or logs. The browser handoff and provider setup still
+need physical-device qualification.
 ## Security notes
 
 PRoot provides userspace compatibility, not a kernel security boundary. FreeHand has no built-in
