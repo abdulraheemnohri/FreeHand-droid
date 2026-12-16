@@ -130,7 +130,7 @@ jobs:
         run: |
           set -euxo pipefail
           PROOT_DIR="build/proot/src"
-          printf 'PRoot source tree: %s\\n' "$PROOT_DIR"
+          echo "PRoot source tree: $PROOT_DIR"
           ls -lah "$PROOT_DIR/proot" "$PROOT_DIR/loader/loader" build/proot/COPYING android/licenses/TALLOC-LICENSE
           mkdir -p dist/proot-arm64
           install -m 0755 "$PROOT_DIR/proot" dist/proot-arm64/libproot.so
@@ -140,8 +140,11 @@ jobs:
           fi
           install -m 0644 build/proot/COPYING dist/proot-arm64/PRoot-COPYING
           install -m 0644 android/licenses/TALLOC-LICENSE dist/proot-arm64/TALLOC-LICENSE
-          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot.so | grep -q 'AArch64'
-          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot-loader.so | grep -q 'AArch64'
+          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot.so > dist/proot-arm64/proot-elf-header.txt
+          grep -q 'AArch64' dist/proot-arm64/proot-elf-header.txt
+          "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot-loader.so > dist/proot-arm64/loader-elf-header.txt
+          grep -q 'AArch64' dist/proot-arm64/loader-elf-header.txt
+          rm dist/proot-arm64/proot-elf-header.txt dist/proot-arm64/loader-elf-header.txt
           printf 'termux/proot commit: %s\ntalloc version: %s\nAndroid NDK: %s\nAndroid API: %s\n' \
             "$PROOT_COMMIT" "$TALLOC_VERSION" "$NDK_VERSION" "$ANDROID_API" \
             > dist/proot-arm64/BUILD-PROVENANCE.txt
