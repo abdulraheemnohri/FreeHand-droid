@@ -97,9 +97,9 @@
 - CI validates compilation and unit tests, not execution on a physical Android device.
 ## Not yet implemented or qualified
 
-- Complete the first permanent rootfs publication workflow run and verify the committed archive is accessible from the main-branch raw URL. Until that run finishes and the PR is merged, automatic download cannot succeed against the main-branch URL.
-- Android foreground-service ownership for the long-running FreeHand web server. The current server process is supervised by PRoot in the app process; Android may reclaim that process when the app is backgrounded, so persistence beyond the app process is not yet guaranteed.
-- Physical-device qualification of PRoot tracing, loopback networking and the full FreeHand flow.
+- Verify the repository-published rootfs checksum and raw URL remain accessible from `main`.
+- Run Android + PRoot CI against the merged foreground-service implementation on `main`; the PR head had no workflow runs recorded at merge time.
+- Physical-device qualification of foreground-service start/stop, sticky recreation, process death, notification permission behavior, battery restrictions, PRoot tracing, loopback networking and the full FreeHand flow.
 - Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation. The upstream Web UI has provider settings and sign-in API routes, so basic provider setup may be possible through the original page; this still needs device testing. CLI-only login flows require the future PTY terminal.
 - File manager and scoped shared-folder permission UI.
 - Pixel/ARM64 device smoke tests.
@@ -107,9 +107,9 @@
 ## Next actions
 
 1. Complete the current Android and Debian rootfs CI runs; verify the repository-published rootfs checksum and raw URL.
-2. Add an Android foreground service to own the long-running FreeHand PRoot server so it survives normal activity backgrounding, with a user-visible notification and explicit stop controls.
-3. Implement the interactive PTY terminal for Linux commands and CLI-only login flows; add scoped file manager support.
-4. Validate Debian + PRoot + FreeHand provisioning and the WebView lifecycle on physical Android ARM64 hardware.
+2. Implement the interactive PTY terminal (stdin/stdout/stderr streaming, resize and cancellation) for Linux commands and CLI-only login flows.
+3. Implement the Linux file manager and explicit scoped shared-folder permission UI.
+4. Qualify foreground-service lifecycle, PRoot tracing, loopback networking, OAuth browser handoff and the full Debian/FreeHand flow on physical Android ARM64 hardware.
 5. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
-6. Keep the original FreeHand source tree unchanged; merge the Android integration only after CI passes and review the physical-device limitations.
-\n\n## Current review update — 2026-12-16\n\n- The previous `feature/android-linux-runtime` branch is no longer present; the Android runtime work was merged into `main` at `ca28a1376b8c7e1665c9636aec94892834469ead`. The latest `main` commit at review start was `88fe74118bfca9ded60de4165f3b709abcfbfbd2`, which merges upstream Microsoft `main`.\n- New isolated implementation branch: `feature/android-server-foreground-service`.\n- The foreground server service implementation is committed on this branch; Android CI validation is pending. Do not treat the implementation as device-qualified until physical ARM64 tests pass.\n- Android Terminal and Files remain informational placeholders; there is no PTY bridge or Linux file browser yet.\n- The app process/service lifecycle and OAuth browser handoff still require physical Android qualification.\n- `src/freehand/` remains out of scope and must stay byte-for-byte unchanged.\n
+6. Keep the original `src/freehand/` source tree unchanged; keep all future work directly on `main`.
+\n
