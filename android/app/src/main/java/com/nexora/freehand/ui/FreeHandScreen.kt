@@ -39,6 +39,13 @@ fun FreeHandScreen(
     val context = LocalContext.current
     val rootfs = remember(context) { File(context.filesDir, "linux/debian-arm64") }
     val paths = remember(context) { ProotRuntimePaths.from(context) }
+    val freeHandInstalled = remember(rootfs) {
+        val manifest = File(rootfs, "var/lib/freehand-droid/freehand-install-manifest.txt")
+        val cli = File(rootfs, "usr/local/bin/freehand")
+        manifest.isFile &&
+            manifest.readText().contains("freehand_commit=${FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT}") &&
+            cli.isFile
+    }
     val launcher = remember(rootfs, paths, context) {
         FreeHandServerLauncher(
             ProotProcessSupervisor(paths, rootfs) {
@@ -99,7 +106,7 @@ fun FreeHandScreen(
                 style = MaterialTheme.typography.bodyLarge
             )
             Button(
-                enabled = !busy,
+                enabled = !busy && paths.isAvailable && freeHandInstalled,
                 onClick = {
                     scope.launch {
                         busy = true
@@ -125,6 +132,18 @@ fun FreeHandScreen(
                 }
             }
             Text(status, style = MaterialTheme.typography.bodyMedium)
+            if (!freeHandInstalled) {
+                Text(
+                    "Install and verify Debian plus the original FreeHand CLI from Settings before launching.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            } else if (!paths.isAvailable) {
+                Text(
+                    "The packaged ARM64 PRoot runtime is not available.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             Text(
                 "Requires a verified Debian ARM64 rootfs, packaged PRoot runtime, and upstream FreeHand installation. " +
                     "The server URL and bearer token are kept out of the visible UI.",
