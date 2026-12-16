@@ -30,15 +30,16 @@ class DebianRootfsInstallCoordinator(
         }
         check(parent.isDirectory || parent.mkdirs()) { "Cannot create rootfs parent directory" }
         check(!rootfsDirectory.exists()) { "A rootfs installation already exists" }
-        check(parent.usableSpace >= minimumFreeBytes) {
-            "Insufficient free storage: need at least $minimumFreeBytes bytes"
-        }
 
         val context = currentCoroutineContext()
         var published = false
         try {
             context.ensureActive()
-            onState(RootfsInstallState.Preparing(parent.usableSpace, minimumFreeBytes))
+            val availableBytes = parent.usableSpace
+            onState(RootfsInstallState.Preparing(availableBytes, minimumFreeBytes))
+            check(availableBytes >= minimumFreeBytes) {
+                "Insufficient free storage: need at least $minimumFreeBytes bytes"
+            }
             val downloaded = downloader.download(artifact, archiveFile) { progress ->
                 when (progress) {
                     is DownloadProgress.Started ->
