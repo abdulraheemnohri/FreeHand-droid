@@ -15,12 +15,17 @@ permissions:
 jobs:
   rootfs:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       DEBIAN_IMAGE: debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
+
+      - name: Enable ARM64 emulation for Debian provisioning smoke test
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
 
       - name: Pull pinned Debian ARM64 image
         shell: bash
@@ -62,6 +67,14 @@ jobs:
             echo "rootfs_archive=debian-bookworm-arm64-rootfs.tar.gz"
           } > dist/rootfs-manifest.txt
           rm dist/rootfs-file-list.txt dist/debian-version.txt
+
+      - name: Smoke-test pinned FreeHand provisioning in Debian ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --platform linux/arm64 \
+            --volume "$GITHUB_WORKSPACE/android/app/src/main/assets/bootstrap-freehand.sh:/tmp/bootstrap-freehand.sh:ro" \
+            "$DEBIAN_IMAGE" bash /tmp/bootstrap-freehand.sh
 
       - name: Verify archive and manifest
         shell: bash
