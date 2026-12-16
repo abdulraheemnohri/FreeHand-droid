@@ -1,0 +1,154 @@
+package com.nexora.freehand.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.selection.SelectionContainer
+import com.nexora.freehand.runtime.PtyTerminalSession
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+
+@Composable
+fun LinuxTerminalScreen(padding: PaddingValues) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var session by remember { mutableStateOf<PtyTerminalSession?>(null) }
+    var output by remember { mutableStateOf("Debian ARM64 interactive terminal\nStart a session to open Bash inside PRoot.\n") }
+    var command by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(session) {
+        session?.output?.collect { output = it }
+    }
+    DisposableEffect(session) {
+        onDispose { session?.close() }
+    }
+
+    fun submit() {
+        val active = session ?: return
+        val line = command
+        if (line.isBlank()) return
+        command = ""
+        error = null
+        scope.launch {
+            runCatching { active.send("$line\n") }
+                .onFailure { error = it.message ?: "Could not send terminal input." }
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(padding).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Linux Terminal", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    if (session == null) "Session stopped" else "Bash · Debian ARM64 · PRoot PTY",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            if (session == null) {
+                Button(onClick = {
+                    error = null
+                    runCatching { PtyTerminalSession.start(context) }
+                        .onSuccess { session = it }
+                        .onFailure { error = it.message ?: "Terminal could not start." }
+                }) { Text("Start") }
+            } else {
+                TextButton(onClick = { session = null }) { Text("Stop") }
+            }
+        }
+
+        SelectionContainer {
+            Text(
+                text = output,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+                    .padding(12.dp)
+                    .verticalScroll(rememberScrollState()),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = command,
+                onValueChange = { command = it },
+                modifier = Modifier.weight(1f),
+                enabled = session != null,
+                singleLine = true,
+                label = { Text("Command") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { submit() })
+            )
+            Button(onClick = { submit() }, enabled = session != null && command.isNotBlank()) {
+                Text("Run")
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(
+                enabled = session != null,
+                onClick = { session?.interrupt() }
+            ) { Text("Ctrl+C") }
+            TextButton(
+                enabled = session != null,
+                onClick = {
+                    scope.launch {
+                        runCatching { session?.send("\u0004") }
+                            .onFailure { error = it.message }
+                    }
+                }
+            ) { Text("Ctrl+D") }
+        }
+
+        Text(
+            "Commands run as the root user inside rootless PRoot. PRoot is not a security sandbox; " +
+                "Linux processes retain the Android app's available permissions.",
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
