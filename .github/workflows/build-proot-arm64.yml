@@ -56,13 +56,13 @@ jobs:
             "https://www.samba.org/ftp/talloc/talloc-$TALLOC_VERSION.tar.gz" \
             --output "talloc-$TALLOC_VERSION.tar.gz"
           echo "$TALLOC_SHA512  talloc-$TALLOC_VERSION.tar.gz" | sha512sum --check -
-          tar -xzf "talloc-$TALLOC_VERSION.tar.gz"
+          mkdir -p build\n          tar -xzf "talloc-$TALLOC_VERSION.tar.gz" -C build
 
       - name: Cross-compile talloc for Android ARM64
         shell: bash
         run: |
           set -euo pipefail
-          cd "talloc-$TALLOC_VERSION"
+          cd "build/talloc-$TALLOC_VERSION"
           cat > cross-answers.txt <<'EOF'
           Checking uname sysname type: "Linux"
           Checking uname machine type: "dontcare"
@@ -128,7 +128,7 @@ jobs:
             install -m 0755 "$PROOT_DIR/loader/loader-m32" dist/proot-arm64/loader32
           fi
           install -m 0644 build/proot/COPYING dist/proot-arm64/PRoot-COPYING
-          install -m 0644 "talloc-$TALLOC_VERSION/COPYING" dist/proot-arm64/TALLOC-COPYING
+          install -m 0644 "build/talloc-$TALLOC_VERSION/COPYING" dist/proot-arm64/TALLOC-COPYING
           "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/proot | grep -q 'AArch64'
           "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/loader | grep -q 'AArch64'
           printf 'termux/proot commit: %s\ntalloc version: %s\nAndroid NDK: %s\nAndroid API: %s\n' \
