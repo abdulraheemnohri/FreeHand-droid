@@ -23,6 +23,9 @@ data class FreeHandServerAddress private constructor(
             require(uri.scheme == "http") { "FreeHand must use the local HTTP service" }
             require(uri.host == LOOPBACK) { "FreeHand server must bind to IPv4 loopback" }
             require(uri.port in 1..65535) { "FreeHand returned an invalid local port" }
+            require(uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") {
+                "FreeHand server URL must point to its root page"
+            }
             require(uri.userInfo == null && uri.fragment == null) { "Invalid FreeHand server URL" }
 
             val query = uri.rawQuery.orEmpty()
