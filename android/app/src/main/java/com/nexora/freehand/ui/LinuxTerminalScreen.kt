@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +74,9 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
     val density = LocalDensity.current
     val terminalPrefs = remember(context) { context.getSharedPreferences("terminal_settings", Context.MODE_PRIVATE) }
     var fontScale by remember { mutableStateOf(terminalPrefs.getFloat("font_scale", 1f).coerceIn(0.75f, 1.5f)) }
+    var terminalTheme by remember { mutableStateOf(terminalPrefs.getString("terminal_theme", "default") ?: "default") }
+    val terminalBackground = when (terminalTheme) { "matrix" -> Color(0xFF06140B); "amber" -> Color(0xFF1B1206); else -> MaterialTheme.colorScheme.surfaceVariant }
+    val terminalForeground = when (terminalTheme) { "matrix" -> Color(0xFF8CFF9B); "amber" -> Color(0xFFFFC66D); else -> MaterialTheme.colorScheme.onSurfaceVariant }
 
     DisposableEffect(context) {
         val connection = object : ServiceConnection {
@@ -189,7 +193,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+                    .background(terminalBackground, RoundedCornerShape(10.dp))
                     .padding(12.dp)
                     .onSizeChanged { size ->
                         val charWidth = with(density) { 8.dp.toPx() }.coerceAtLeast(1f)
@@ -201,7 +205,7 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
                         service?.resize(columns, rows)
                     }
                     .verticalScroll(rememberScrollState()),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = terminalForeground,
                 fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize * fontScale)
             )
@@ -281,6 +285,11 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
             }
             TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[5~") }) { Text("PgUp") }
             TextButton(enabled = sessionRunning, onClick = { sendControl("\u001b[6~") }) { Text("PgDn") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = terminalTheme == "default", onClick = { terminalTheme = "default"; terminalPrefs.edit().putString("terminal_theme", terminalTheme).apply() }, label = { Text("Default") })
+            FilterChip(selected = terminalTheme == "matrix", onClick = { terminalTheme = "matrix"; terminalPrefs.edit().putString("terminal_theme", terminalTheme).apply() }, label = { Text("Matrix") })
+            FilterChip(selected = terminalTheme == "amber", onClick = { terminalTheme = "amber"; terminalPrefs.edit().putString("terminal_theme", terminalTheme).apply() }, label = { Text("Amber") })
         }
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("Font", style = MaterialTheme.typography.labelMedium)
