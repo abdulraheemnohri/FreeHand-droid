@@ -24,6 +24,7 @@
 - [ ] Milestone 6c: qualify the same provisioning script through Android PRoot on a physical ARM64 device.
 - [x] Milestone 7a: supervise the original upstream `freehand web --daemon` foreground server under PRoot, read its authenticated `web.json`, validate loopback health, adopt healthy sessions and stop through the upstream busy-aware shutdown endpoint; embed the original UI in a restricted WebView.
 - [ ] Milestone 7b: qualify foreground daemon process lifetime, authenticated state discovery, busy-aware shutdown and WebView navigation on a physical Android device.
+- [ ] Milestone 7c: add an Android foreground service to own the PRoot server process so it survives normal activity backgrounding, with visible notification, stop controls and restart recovery.
 - [ ] Milestone 8: secure credential handoff, scoped shared storage, physical device tests and release documentation.
 
 ## Acceptance criteria
