@@ -22,8 +22,8 @@
 - [x] Milestone 6a: add a pinned Debian ARM64 provisioning script for uv + upstream FreeHand, managed Python and the upstream lockfile.
 - [x] Milestone 6b: pass Debian ARM64 QEMU smoke test with `uv sync --locked` and `freehand --help` in CI run 49738107773.
 - [ ] Milestone 6c: qualify the same provisioning script through Android PRoot on a physical ARM64 device.
-- [x] Milestone 7a: launch the original FreeHand web interface on loopback, authenticate the health check and embed the original UI in a restricted WebView.
-- [ ] Milestone 7b: qualify the full original server/WebView lifecycle on a physical Android device.
+- [x] Milestone 7a: supervise the original upstream `freehand web --daemon` foreground server under PRoot, read its authenticated `web.json`, validate loopback health, adopt healthy sessions and stop through the upstream busy-aware shutdown endpoint; embed the original UI in a restricted WebView.
+- [ ] Milestone 7b: qualify foreground daemon process lifetime, authenticated state discovery, busy-aware shutdown and WebView navigation on a physical Android device.
 - [ ] Milestone 8: secure credential handoff, scoped shared storage, physical device tests and release documentation.
 
 ## Acceptance criteria
