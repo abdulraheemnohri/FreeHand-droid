@@ -82,6 +82,7 @@ class LinuxTerminalService : Service() {
             scope.launch {
                 started.running.collect { active ->
                     mutableRunning.value = active
+                    LinuxTerminalRuntime.publish(active)
                     if (!active && session === started) {
                         updateNotification("Debian terminal session ended.")
                         stopForeground(STOP_FOREGROUND_REMOVE)
