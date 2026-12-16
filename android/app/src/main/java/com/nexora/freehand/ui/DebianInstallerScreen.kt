@@ -38,7 +38,21 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
     val coordinator = remember { DebianRootfsInstallCoordinator() }
     val scope = rememberCoroutineScope()
     val preferences = remember(context) { context.getSharedPreferences("debian_installer", android.content.Context.MODE_PRIVATE) }
-    var state by remember { mutableStateOf(if (rootfs.isDirectory) "Debian rootfs is present." else preferences.getString("last_state", "Debian ARM64 is not installed.") ?: "Debian ARM64 is not installed.") }
+    val rootfsValid = remember(rootfs) {
+        File(rootfs, "etc/debian_version").isFile &&
+            File(rootfs, "usr/bin/bash").isFile &&
+            File(rootfs, "usr/bin/apt-get").isFile &&
+            File(rootfs, "usr/bin/dpkg").isFile
+    }
+    var state by remember {
+        mutableStateOf(
+            when {
+                rootfsValid -> "Debian rootfs validation passed."
+                rootfs.exists() -> "An incomplete or invalid rootfs directory exists. Automatic deletion is disabled."
+                else -> preferences.getString("last_state", "Debian ARM64 is not installed.") ?: "Debian ARM64 is not installed."
+            }
+        )
+    }
     var busy by remember { mutableStateOf(false) }
     var installJob by remember { mutableStateOf<Job?>(null) }
 
@@ -48,10 +62,26 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Installation status", style = MaterialTheme.typography.titleMedium)
-                Text(if (rootfs.isDirectory) "Installed" else if (busy) "Installing" else "Not installed", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    when {
+                        rootfsValid -> "Installed · validated"
+                        rootfs.exists() -> "Needs recovery"
+                        busy -> "Installing"
+                        else -> "Not installed"
+                    },
+                    style = MaterialTheme.typography.headlineSmall
+                )
                 Text(state, style = MaterialTheme.typography.bodyMedium)
-                Text("Destination: \${rootfs.absolutePath}", style = MaterialTheme.typography.bodySmall)
+                Text("Destination: ${rootfs.absolutePath}", style = MaterialTheme.typography.bodySmall)
             }
+        }
+        if (rootfs.exists() && !rootfsValid) {
+            Text(
+                "A directory exists at the installation path but is not a validated Debian rootfs. " +
+                    "It has not been deleted automatically; inspect or recover it before retrying.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
         if (artifact == null) {
             Text("Installation is disabled because no permanent, checksum-pinned Debian artifact source is configured. Temporary GitHub Actions artifact links are not suitable for a shipped installer.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -64,7 +94,11 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
                     try {
                         coordinator.install(selectedArtifact, archive, rootfs, MINIMUM_FREE_BYTES) { next ->
                             state = next.toDisplayText()
-                            preferences.edit().putString("last_state", state).apply()
+                            if (next !is RootfsInstallState.Downloading &&
+                                next !is RootfsInstallState.Extracting
+                            ) {
+                                preferences.edit().putString("last_state", state).apply()
+                            }
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -85,19 +119,19 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
 }
 
 private fun RootfsInstallState.toDisplayText(): String = when (this) {
-    is RootfsInstallState.Preparing -> "Checking storage: \${formatBytes(availableBytes)} available; \${formatBytes(requiredBytes)} required."
-    is RootfsInstallState.Downloading -> if (totalBytes != null) "Downloading: \${formatBytes(receivedBytes)} / \${formatBytes(totalBytes)}." else "Downloading: \${formatBytes(receivedBytes)} received."
-    is RootfsInstallState.ArchiveVerified -> "Archive checksum verified (\${formatBytes(archiveBytes)})."
-    is RootfsInstallState.Extracting -> "Extracting: \${entriesProcessed} entries processed; \${formatBytes(expandedBytes)} expanded."
+    is RootfsInstallState.Preparing -> "Checking storage: ${formatBytes(availableBytes)} available; ${formatBytes(requiredBytes)} required."
+    is RootfsInstallState.Downloading -> if (totalBytes != null) "Downloading: ${formatBytes(receivedBytes)} / ${formatBytes(totalBytes)}." else "Downloading: ${formatBytes(receivedBytes)} received."
+    is RootfsInstallState.ArchiveVerified -> "Archive checksum verified (${formatBytes(archiveBytes)})."
+    is RootfsInstallState.Extracting -> "Extracting: ${entriesProcessed} entries processed; ${formatBytes(expandedBytes)} expanded."
     is RootfsInstallState.Installed -> "Debian rootfs installed successfully."
     RootfsInstallState.Cancelled -> "Installation cancelled; incomplete staging data was removed."
-    is RootfsInstallState.Failed -> "Installation failed: \${reason}"
+    is RootfsInstallState.Failed -> "Installation failed: ${reason}"
 }
 
 private fun formatBytes(bytes: Long): String = when {
     bytes >= 1024L * 1024L * 1024L -> "%.2f GiB".format(bytes / (1024.0 * 1024.0 * 1024.0))
     bytes >= 1024L * 1024L -> "%.1f MiB".format(bytes / (1024.0 * 1024.0))
-    else -> "\${bytes} bytes"
+    else -> "${bytes} bytes"
 }
 
 private const val MINIMUM_FREE_BYTES = 1024L * 1024L * 1024L
