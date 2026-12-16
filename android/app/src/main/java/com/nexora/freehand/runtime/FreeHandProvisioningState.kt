@@ -61,5 +61,5 @@ object FreeHandProvisioningState {
     private const val MAX_LOG_LINES = 100
     private const val MAX_LOG_LINE_LENGTH = 1_000
     private val BEARER_PATTERN = Regex("(?i)(bearer\\s+)[A-Za-z0-9._~+/-]+")
-    private val TOKEN_PATTERN = Regex("(?i)((?:api[_-]?key|access[_-]?token|refresh[_-]?token)\\s*[:=]\\s*)[^\\s,;]+")
+    private val TOKEN_PATTERN = Regex("(?i)((?:api[_-]?key|access[_-]?token|refresh[_-]?token|token)\\s*[:=]\\s*)[^\\s,;&]+")
 }
