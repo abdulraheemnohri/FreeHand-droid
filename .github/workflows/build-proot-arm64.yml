@@ -5,7 +5,7 @@ on:
     branches: [feature/android-linux-runtime]
     paths:
       - ".github/workflows/build-proot-arm64.yml"
-      - "android/docs/PROOT_BUILD.md"
+      - "android/docs/PROOT_BUILD.md"\n      - "android/licenses/**"
       - "android/app/**"
   workflow_dispatch:
 
@@ -136,15 +136,7 @@ jobs:
             install -m 0755 "$PROOT_DIR/loader/loader-m32" dist/proot-arm64/loader32
           fi
           install -m 0644 build/proot/COPYING dist/proot-arm64/PRoot-COPYING
-          TALLOC_LICENSE="$(find "build/talloc-$TALLOC_VERSION" -maxdepth 4 -type f -iname LICENSE -print -quit)"
-          if [ -z "$TALLOC_LICENSE" ]; then
-            TALLOC_LICENSE="$(find "build/talloc-$TALLOC_VERSION" -maxdepth 4 -type f -iname COPYING -print -quit)"
-          fi
-          if [ -z "$TALLOC_LICENSE" ]; then
-            echo "Pinned talloc source archive did not contain a license file" >&2
-            exit 1
-          fi
-          install -m 0644 "$TALLOC_LICENSE" dist/proot-arm64/TALLOC-LICENSE
+          install -m 0644 android/licenses/TALLOC-LICENSE dist/proot-arm64/TALLOC-LICENSE
           "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot.so | grep -q 'AArch64'
           "$TOOLCHAIN/bin/llvm-readelf" -h dist/proot-arm64/libproot-loader.so | grep -q 'AArch64'
           printf 'termux/proot commit: %s\ntalloc version: %s\nAndroid NDK: %s\nAndroid API: %s\n' \
