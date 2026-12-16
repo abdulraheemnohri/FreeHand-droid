@@ -17,6 +17,16 @@
             android:stopWithTask="false" />
 
         <service
+            android:name=".runtime.LinuxTerminalService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep a user-started interactive Debian ARM64 PRoot terminal session and its native PTY alive while the user switches apps." />
+        </service>
+
+        <service
             android:name=".runtime.FreeHandServerService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
