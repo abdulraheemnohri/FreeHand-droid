@@ -30,7 +30,7 @@ class ProotCommandBuilderTest {
             assertTrue(command.contains("-0"))
             assertTrue(command.contains(rootfs.canonicalPath))
             assertTrue(command.contains("HOME=/root"))
-            assertTrue(command.contains("PATH=/root/.local/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin"))
+            assertTrue(command.contains("PATH=/root/.local/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"))
             assertTrue(command.contains("/bin/bash"))
         } finally {
             temp.deleteRecursively()
