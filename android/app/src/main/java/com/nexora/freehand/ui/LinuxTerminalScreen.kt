@@ -43,10 +43,15 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
     var session by remember { mutableStateOf<PtyTerminalSession?>(null) }
     var output by remember { mutableStateOf("Debian ARM64 interactive terminal\nStart a session to open Bash inside PRoot.\n") }
     var command by remember { mutableStateOf("") }
+    var sessionRunning by remember(session) { mutableStateOf(session != null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(session) {
+        sessionRunning = session?.running?.value == true
         session?.output?.collect { output = it }
+    }
+    LaunchedEffect(session) {
+        session?.running?.collect { sessionRunning = it }
     }
     DisposableEffect(session) {
         onDispose { session?.close() }
@@ -75,19 +80,19 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Linux Terminal", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    if (session == null) "Session stopped" else "Bash · Debian ARM64 · PRoot PTY",
+                    if (sessionRunning) "Bash · Debian ARM64 · PRoot PTY" else "Session stopped",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            if (session == null) {
+            if (!sessionRunning) {
                 Button(onClick = {
                     error = null
                     runCatching { PtyTerminalSession.start(context) }
-                        .onSuccess { session = it }
+                        .onSuccess { session = it; sessionRunning = true }
                         .onFailure { error = it.message ?: "Terminal could not start." }
                 }) { Text("Start") }
             } else {
-                TextButton(onClick = { session = null }) { Text("Stop") }
+                TextButton(onClick = { session = null; sessionRunning = false }) { Text("Stop") }
             }
         }
 
@@ -118,20 +123,20 @@ fun LinuxTerminalScreen(padding: PaddingValues) {
                 value = command,
                 onValueChange = { command = it },
                 modifier = Modifier.weight(1f),
-                enabled = session != null,
+                enabled = sessionRunning,
                 singleLine = true,
                 label = { Text("Command") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { submit() })
             )
-            Button(onClick = { submit() }, enabled = session != null && command.isNotBlank()) {
+            Button(onClick = { submit() }, enabled = sessionRunning && command.isNotBlank()) {
                 Text("Run")
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(
-                enabled = session != null,
+                enabled = sessionRunning,
                 onClick = { session?.interrupt() }
             ) { Text("Ctrl+C") }
             TextButton(
