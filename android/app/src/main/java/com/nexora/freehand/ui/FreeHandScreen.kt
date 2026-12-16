@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.nexora.freehand.runtime.AndroidNetworkConfigWriter
 import com.nexora.freehand.runtime.FreeHandServerLauncher
 import com.nexora.freehand.runtime.FreeHandServerSession
 import com.nexora.freehand.runtime.ProotProcessSupervisor
@@ -38,8 +39,12 @@ fun FreeHandScreen(
     val context = LocalContext.current
     val rootfs = remember(context) { File(context.filesDir, "linux/debian-arm64") }
     val paths = remember(context) { ProotRuntimePaths.from(context) }
-    val launcher = remember(rootfs, paths) {
-        FreeHandServerLauncher(ProotProcessSupervisor(paths, rootfs))
+    val launcher = remember(rootfs, paths, context) {
+        FreeHandServerLauncher(
+            ProotProcessSupervisor(paths, rootfs) {
+                AndroidNetworkConfigWriter(context).configure(rootfs)
+            }
+        )
     }
     val scope = rememberCoroutineScope()
     var status by remember {
