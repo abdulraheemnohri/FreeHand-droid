@@ -55,6 +55,8 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?) {
     val scope = rememberCoroutineScope()
     val preferences = remember(context) { context.getSharedPreferences("debian_installer", android.content.Context.MODE_PRIVATE) }
     var rootfsValid by remember(rootfs) { mutableStateOf(isValidDebianRootfs(rootfs)) }
+    val provisioningState by FreeHandProvisioningState.state.collectAsState()
+    val prootAvailable = remember(context) { ProotRuntimePaths.from(context).isAvailable }
     var state by remember {
         mutableStateOf(
             when {
