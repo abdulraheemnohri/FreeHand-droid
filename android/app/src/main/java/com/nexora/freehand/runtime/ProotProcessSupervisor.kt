@@ -39,6 +39,7 @@ class ProotProcessSupervisor(
         process.destroy()
         if (!process.waitFor(gracePeriodMillis, java.util.concurrent.TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
+            process.waitFor(gracePeriodMillis, java.util.concurrent.TimeUnit.MILLISECONDS)
         }
     }
 
