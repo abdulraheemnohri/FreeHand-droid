@@ -2,7 +2,7 @@ name: Build Android PRoot ARM64
 
 on:
   push:
-    branches: [feature/android-linux-runtime]
+    branches: [main]
     paths:
       - ".github/workflows/build-proot-arm64.yml"
       - "android/docs/PROOT_BUILD.md"
@@ -34,7 +34,7 @@ jobs:
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: "ndk;29.0.14206865"
+          packages: "ndk;29.0.14206865 cmake;3.22.1"
 
       - name: Checkout pinned Termux PRoot source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
