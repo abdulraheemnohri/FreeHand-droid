@@ -9,12 +9,6 @@ pinned to the ARM64 platform manifest digest:
 debian@sha256:2c7d65beae867ab7d97e2dac88cd42dc17224fe1bc8e763c350bc2ce34962a1f
 ```
 
-The corresponding ARM64 image identity is expected to be:
-
-```
-sha256:c59f6dfd26567827bcebbcfcf10ee0c255d63f93153b1f27256309d2c4db8de5
-```
-
 This is a minimal Debian Bookworm userspace, not a VM, kernel, or simulated shell. The CI workflow
 pulls the pinned ARM64 image, exports its filesystem without running its ARM64 entrypoint, verifies
 that Debian metadata, Bash, APT and dpkg are present, then publishes a gzip-compressed tar archive
@@ -23,8 +17,8 @@ and SHA-256 manifest. The artifact is an initial rootfs base; the FreeHand Pytho
 ## Build and retrieve
 
 Run **Actions → Build Debian ARM64 rootfs → Run workflow** on
-`feature/android-linux-runtime`. Successful runs upload `debian-bookworm-arm64-rootfs` for
-30 days. The archive and manifest must be treated as a matched pair. The Android installer must verify SHA-256 before extracting any bytes. If no permanent download source is configured, the user can download the Actions artifact, extract the ZIP, choose the `.tar.gz` file in the app, and let the app verify the pinned archive hash before installation.
+`feature/android-linux-runtime`. Latest successful run: 49738107773. Artifact ID: 16971034802.
+Successful runs upload `debian-bookworm-arm64-rootfs` for 30 days. The archive and manifest must be treated as a matched pair. The Android installer must verify SHA-256 before extracting any bytes. If no permanent download source is configured, the user can download the Actions artifact, extract the ZIP, choose the `.tar.gz` file in the app, and let the app verify the pinned archive hash before installation.
 
 The build normalizes archive entry order and timestamps while preserving numeric UID/GID, rwx
 permissions, sticky/setuid/setgid bits, symlinks and hardlinks, then uses `gzip -n`. This makes the
@@ -56,7 +50,7 @@ and decompression bombs.
 
 ## Runtime provisioning
 
-The base image is intentionally minimal. The pinned provisioning script installs certificates, curl, git and other required packages using Debian APT, downloads a hash-pinned uv ARM64 binary, installs managed Python 3.12, and installs the unmodified Microsoft FreeHand source at a pinned Git commit. A Debian ARM64 QEMU smoke test completed successfully in CI run 49735059221, including the pinned uv archive verification, installation of the pinned upstream FreeHand commit and `freehand --help`. The same script still needs to be executed through PRoot on a physical Android device.
+The base image is intentionally minimal. The pinned provisioning script installs certificates, curl, git and other required packages using Debian APT, downloads a hash-pinned uv ARM64 binary, installs managed Python 3.12, and installs the unmodified Microsoft FreeHand source at a pinned Git commit. A Debian ARM64 QEMU smoke test completed successfully in CI run 49738107773, including the pinned uv archive verification, upstream source checkout, `uv sync --locked`, and `freehand --help`. The same script still needs to be executed through PRoot on a physical Android device.
 
 ## Provenance
 
