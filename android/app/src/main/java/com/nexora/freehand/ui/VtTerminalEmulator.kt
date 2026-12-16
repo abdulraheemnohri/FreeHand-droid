@@ -149,7 +149,7 @@ internal class VtTerminalEmulator(
             'r' -> {
                 scrollTop = (arg(0) - 1).coerceIn(0, rows - 1)
                 scrollBottom = ((p.getOrNull(1) ?: 0).let { if (it == 0) rows else it } - 1).coerceIn(scrollTop, rows - 1)
-                row = 0; column = 0
+                row = scrollTop; column = 0
             }
             'h', 'l' -> if (privateMode && 1049 in p) {
                 if (final == 'h') enterAlternate() else leaveAlternate()
