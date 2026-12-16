@@ -22,11 +22,11 @@ does not recreate the web frontend.
 
 ## Current implementation status
 
-Implemented in the feature branch:
+Implemented in the Android project:
 
 - Native Android app shell and controller screens.
 - PRoot ARM64 executable and companion loader build/package workflow.
-- Supervised original FreeHand foreground daemon (`freehand web --daemon`) under PRoot; authenticated `web.json` discovery, health check, session adoption and busy-aware shutdown.
+- Supervised original FreeHand foreground daemon (`freehand web --daemon`) under PRoot; authenticated `web.json` discovery, health check, session adoption and busy-aware shutdown.\n- Dedicated Android foreground service owns the PRoot tracer and server process, exposes a persistent notification and stop action, and uses the Android 14+ `specialUse` foreground-service type for the long-running local agent server.
 - Restricted WebView displaying the original upstream FreeHand web page.
 - Verified artifact download primitives and ZIP extraction protections.
 - Pinned Debian Bookworm ARM64 rootfs build workflow.
@@ -42,7 +42,7 @@ Implemented in the feature branch:
 - Pinned uv + upstream FreeHand provisioning script, safe APK-asset copy into Debian, tested PRoot command-plan builder, and foreground provisioning service.
 - Foreground service streams redacted logs, supports cancellation, and prepares Debian DNS from Android's active network before provisioning and FreeHand server launch.
 
-Debian workflow 49744078185 successfully produced Debian Bookworm 12.15 ARM64, verified archive ownership and special permission metadata, ran pinned FreeHand provisioning under ARM64 QEMU, started the original upstream `freehand web --daemon`, passed authenticated `/api/ping`, shut down through authenticated `/api/shutdown`, and verified process/state-file cleanup. The same run passed the Android extractor against the actual Debian archive. Android CI 49745642727 and PRoot-enabled CI 49745642763 both passed after the server lifecycle, OAuth popup, symlink and log-redaction review. The PRoot-enabled APK is a debug build; physical-device validation remains outstanding. The FreeHand server is currently supervised in the app process, not a dedicated Android foreground service, so persistence after Android reclaims the app process is not guaranteed.
+Debian workflow 49744078185 successfully produced Debian Bookworm 12.15 ARM64, verified archive ownership and special permission metadata, ran pinned FreeHand provisioning under ARM64 QEMU, started the original upstream `freehand web --daemon`, passed authenticated `/api/ping`, shut down through authenticated `/api/shutdown`, and verified process/state-file cleanup. The same run passed the Android extractor against the actual Debian archive. Android CI 49745642727 and PRoot-enabled CI 49745642763 both passed after the server lifecycle, OAuth popup, symlink and log-redaction review. The PRoot-enabled APK is a debug build; physical-device validation remains outstanding. The server foreground-service implementation is present on `feature/android-server-foreground-service`; it still requires CI and physical-device qualification. Android force-stop, reboot, OEM process killing and battery restrictions can still terminate the service.
 
 ## Automatic Debian installation
 
@@ -87,3 +87,4 @@ PRoot is not a kernel isolation boundary. FreeHand commands run with the permiss
 to the process; FreeHand does not provide a built-in command sandbox or approval prompt. Do not
 use this setup as a security boundary for untrusted code. Rootfs extraction must always verify
 the archive hash before extraction and publish only a completely validated staging directory.
+\n\n## Foreground server lifecycle\n\nThe FreeHand tab starts a non-exported Android foreground service. The service owns the PRoot process and upstream `freehand web --daemon` session; its notification provides an explicit Stop action. Stop requests use the upstream authenticated shutdown endpoint and preserve the service when FreeHand reports that a task is busy. The bearer token is not copied into notification text or service intents. On sticky service recreation, the service attempts to rediscover a healthy upstream session or starts a new supervised daemon. This lifecycle is not a substitute for physical device testing.\n

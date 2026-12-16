@@ -14,83 +14,66 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.nexora.freehand.runtime.AndroidNetworkConfigWriter
 import com.nexora.freehand.runtime.FreeHandInstallVerifier
 import com.nexora.freehand.runtime.FreeHandProvisioningService
-import com.nexora.freehand.runtime.FreeHandServerLauncher
-import com.nexora.freehand.runtime.FreeHandServerSession
-import com.nexora.freehand.runtime.ProotProcessSupervisor
+import com.nexora.freehand.runtime.FreeHandServerRuntime
+import com.nexora.freehand.runtime.FreeHandServerState
 import com.nexora.freehand.runtime.ProotRuntimePaths
 import java.io.File
-import kotlinx.coroutines.launch
 
 @Composable
-fun FreeHandScreen(
-    padding: PaddingValues,
-    serverSession: FreeHandServerSession?,
-    onServerSessionChange: (FreeHandServerSession?) -> Unit
-) {
+fun FreeHandScreen(padding: PaddingValues) {
     val context = LocalContext.current
     val rootfs = remember(context) { File(context.filesDir, "linux/debian-arm64") }
     val paths = remember(context) { ProotRuntimePaths.from(context) }
     val freeHandInstalled = remember(rootfs) {
         FreeHandInstallVerifier.isInstalled(rootfs, FreeHandProvisioningService.EXPECTED_FREEHAND_COMMIT)
     }
-    val launcher = remember(rootfs, paths, context) {
-        FreeHandServerLauncher(
-            supervisor = ProotProcessSupervisor(paths, rootfs) {
-                AndroidNetworkConfigWriter(context).configure(rootfs)
-            },
-            rootfs = rootfs
-        )
+    val serverState by FreeHandServerRuntime.state.collectAsState()
+    val activeUrl = when (val state = serverState) {
+        is FreeHandServerState.Running -> state.url
+        is FreeHandServerState.Busy -> state.url
+        is FreeHandServerState.Failed -> state.url
+        else -> null
     }
-    val scope = rememberCoroutineScope()
-    var status by remember {
-        mutableStateOf("Launch the original FreeHand service inside Debian. Its upstream page opens here.")
-    }
-    var busy by remember { mutableStateOf(false) }
-    val activeSession = serverSession
+    val busy = serverState is FreeHandServerState.Starting ||
+        serverState is FreeHandServerState.Stopping
 
-    if (activeSession != null) {
+    if (activeUrl != null) {
         Column(Modifier.fillMaxSize().padding(padding)) {
-            OriginalFreeHandWebView(activeSession.url, Modifier.weight(1f).fillMaxWidth())
+            OriginalFreeHandWebView(activeUrl, Modifier.weight(1f).fillMaxWidth())
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Original FreeHand service is running.", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (busy) "FreeHand service is stopping…" else "Original FreeHand service is running.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 TextButton(
                     enabled = !busy,
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            try {
-                                val stopped = launcher.stop(activeSession)
-                                if (stopped) {
-                                    onServerSessionChange(null)
-                                    status = "FreeHand service stopped."
-                                } else {
-                                    status = "A FreeHand task is still running. Stop was refused to protect it."
-                                }
-                            } catch (failure: Exception) {
-                                status = failure.message ?: "FreeHand service could not be stopped."
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    }
+                    onClick = { FreeHandServerRuntime.stop(context) }
                 ) { Text("Stop service") }
             }
-            if (status.isNotBlank()) {
-                Text(status, modifier = Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall)
+            when (val state = serverState) {
+                is FreeHandServerState.Busy -> Text(
+                    state.message,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                is FreeHandServerState.Failed -> Text(
+                    state.message,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                else -> Unit
             }
         }
     } else {
@@ -107,17 +90,12 @@ fun FreeHandScreen(
             Button(
                 enabled = !busy && paths.isAvailable && freeHandInstalled,
                 onClick = {
-                    scope.launch {
-                        busy = true
-                        status = "Starting the Debian FreeHand service…"
-                        try {
-                            onServerSessionChange(launcher.start())
-                            status = "Connected to the original FreeHand service."
-                        } catch (failure: Exception) {
-                            status = failure.message ?: "FreeHand could not be started."
-                        } finally {
-                            busy = false
-                        }
+                    runCatching { FreeHandServerRuntime.start(context) }.onFailure { failure ->
+                        FreeHandServerRuntime.publish(
+                            FreeHandServerState.Failed(
+                                failure.message ?: "Android could not start the FreeHand foreground service."
+                            )
+                        )
                     }
                 }
             ) {
@@ -130,7 +108,19 @@ fun FreeHandScreen(
                     Text("Launch original FreeHand")
                 }
             }
-            Text(status, style = MaterialTheme.typography.bodyMedium)
+            when (val state = serverState) {
+                FreeHandServerState.Starting -> Text("Starting the Debian FreeHand service…")
+                FreeHandServerState.Stopping -> Text("Stopping the Debian FreeHand service…")
+                is FreeHandServerState.Failed -> Text(
+                    state.message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                else -> Text(
+                    "Launch the original FreeHand service inside Debian. Its upstream page opens here.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             if (!freeHandInstalled) {
                 Text(
                     "Install and verify Debian plus the original FreeHand CLI from Settings before launching.",
@@ -144,8 +134,8 @@ fun FreeHandScreen(
                 )
             }
             Text(
-                "Requires a verified Debian ARM64 rootfs, packaged PRoot runtime, and upstream FreeHand installation. " +
-                    "The server URL and bearer token are kept out of the visible UI.",
+                "The server runs under an Android foreground service with a persistent notification. " +
+                    "Its URL and bearer token are kept out of notifications and service intents.",
                 style = MaterialTheme.typography.bodySmall
             )
         }

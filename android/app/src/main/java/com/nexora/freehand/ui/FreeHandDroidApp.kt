@@ -3,7 +3,6 @@ package com.nexora.freehand.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,7 +42,6 @@ import com.nexora.freehand.runtime.ProotRuntimePaths
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.nexora.freehand.runtime.FreeHandServerSession
 import com.nexora.freehand.runtime.install.DebianRootfsArtifact
 
 private enum class Destination(val label: String) {
@@ -59,7 +57,6 @@ fun FreeHandDroidApp() {
     LaunchedEffect(rootfsPath) {
         if (!isValidDebianRootfs(rootfsPath)) selected = Destination.SETTINGS.ordinal
     }
-    var activeServerSession by remember { mutableStateOf<FreeHandServerSession?>(null) }
     val destination = Destination.entries[selected]
 
     Scaffold(
@@ -95,9 +92,7 @@ fun FreeHandDroidApp() {
                 padding, "Linux Files",
                 "The file browser will expose the Debian filesystem and user-approved shared folders."
             )
-            Destination.FREEHAND -> FreeHandScreen(padding, activeServerSession) {
-                activeServerSession = it
-            }
+            Destination.FREEHAND -> FreeHandScreen(padding)
             Destination.SETTINGS -> DebianInstallerScreen(
                 padding = padding,
                 artifact = DebianRootfsArtifact.verifiedDownload()
@@ -193,7 +188,6 @@ private fun InformationScreen(padding: PaddingValues, title: String, message: St
         Text(message, style = MaterialTheme.typography.bodyLarge)
     }
 }
-
 
 private fun isValidDebianRootfs(rootfs: File): Boolean =
     rootfs.isDirectory &&
