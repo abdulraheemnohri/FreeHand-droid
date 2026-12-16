@@ -100,16 +100,16 @@
 - Verify the repository-published rootfs checksum and raw URL remain accessible from `main`.
 - Run Android + PRoot CI against the merged foreground-service implementation on `main`; the PR head had no workflow runs recorded at merge time.
 - Physical-device qualification of foreground-service start/stop, sticky recreation, process death, notification permission behavior, battery restrictions, PRoot tracing, loopback networking and the full FreeHand flow.
-- Interactive PTY terminal, stdin/stdout/stderr streaming, resize and cancellation. The upstream Web UI has provider settings and sign-in API routes, so basic provider setup may be possible through the original page; this still needs device testing. CLI-only login flows require the future PTY terminal.
+- Interactive terminal foundation committed on `main`: Android NDK C/JNI PTY allocation, a dedicated session/process group, direct execution of the verified PRoot argv, interactive Bash, stdin/stdout/stderr through the PTY master, bounded output, Ctrl+C/Ctrl+D actions and a terminal resize API. Android/PRoot CI and physical-device qualification are pending; full keyboard escape-sequence mapping, viewport-driven resize and lifecycle ownership still need implementation.
 - File manager and scoped shared-folder permission UI.
 - Pixel/ARM64 device smoke tests.
 
 ## Next actions
 
-1. Complete the current Android and Debian rootfs CI runs; verify the repository-published rootfs checksum and raw URL.
-2. Implement the interactive PTY terminal (stdin/stdout/stderr streaming, resize and cancellation) for Linux commands and CLI-only login flows.
-3. Implement the Linux file manager and explicit scoped shared-folder permission UI.
-4. Qualify foreground-service lifecycle, PRoot tracing, loopback networking, OAuth browser handoff and the full Debian/FreeHand flow on physical Android ARM64 hardware.
-5. Keep local archive import available; consider a permanent checksum-pinned source only if a stable hosting location is approved.
+1. Complete the Android and PRoot-enabled ARM64 CI runs for the native PTY implementation; fix any compile or test failures on `main`.
+2. Add terminal keyboard handling for arrows, Tab, Escape and common control sequences; connect measured viewport size to PTY resize.
+3. Move long-running terminal process ownership into an explicit Android lifecycle service with visible status and stop controls.
+4. Implement the Linux file manager and explicit scoped shared-folder permission UI.
+5. Qualify terminal interaction, foreground-service lifecycle, PRoot tracing, loopback networking, OAuth browser handoff and the full Debian/FreeHand flow on physical Android ARM64 hardware.
 6. Keep the original `src/freehand/` source tree unchanged; keep all future work directly on `main`.
 \n
