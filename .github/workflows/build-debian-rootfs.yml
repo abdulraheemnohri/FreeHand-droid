@@ -48,6 +48,8 @@ jobs:
           tar -xOf dist/debian-bookworm-arm64-rootfs.tar etc/debian_version > dist/debian-version.txt
           gzip -n -9 dist/debian-bookworm-arm64-rootfs.tar
           sha256sum dist/debian-bookworm-arm64-rootfs.tar.gz > dist/SHA256SUMS
+          echo "FREEHAND_DEBIAN_ROOTFS_ARCHIVE=$GITHUB_WORKSPACE/dist/debian-bookworm-arm64-rootfs.tar.gz" >> "$GITHUB_ENV"
+          echo "FREEHAND_DEBIAN_ROOTFS_SHA256=$(cut -d' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_ENV"
           {
             echo "format=tar.gz"
             echo "distribution=Debian"
@@ -71,6 +73,24 @@ jobs:
           grep -q "^suite=bookworm$" dist/rootfs-manifest.txt
           cat dist/rootfs-manifest.txt
           ls -lh dist/
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Validate real Debian archive with Android extractor tests
+        run: gradle -p android :app:testDebugUnitTest
 
       - name: Upload Debian ARM64 rootfs artifact
         uses: actions/upload-artifact@v4
