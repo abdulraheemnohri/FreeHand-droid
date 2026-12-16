@@ -110,7 +110,7 @@ jobs:
                 sleep 0.1
               done
               test -s /tmp/freehand-ping.json
-              grep -q "\\"busy\\"[[:space:]]*:[[:space:]]*false" /tmp/freehand-ping.json
+              /opt/freehand-src/.venv/bin/python -c 'import json; assert json.load(open("/tmp/freehand-ping.json")).get("busy") is False'
               curl --fail --silent --show-error --max-time 5 -X POST \
                 -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
                 --data "{}" "$origin/api/shutdown" >/tmp/freehand-shutdown.json
