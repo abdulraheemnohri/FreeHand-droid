@@ -6,6 +6,7 @@ import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 
 class FreeHandBootstrapAssetInstallerTest {
@@ -28,6 +29,7 @@ class FreeHandBootstrapAssetInstallerTest {
 
     @Test
     fun rejectsSymlinkedDebianTmp() {
+        assumeFalse(System.getProperty("os.name").startsWith("Windows", ignoreCase = true))
         val parent = Files.createTempDirectory("freehand-bootstrap-symlink").toFile()
         try {
             val rootfs = createRootfs(parent)
