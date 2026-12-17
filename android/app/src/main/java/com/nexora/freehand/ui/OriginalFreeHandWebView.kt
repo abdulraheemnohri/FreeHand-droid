@@ -14,6 +14,7 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -185,7 +186,7 @@ fun OriginalFreeHandWebView(serverUrl: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
         AndroidView(
             factory = { webView },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             update = { view ->
                 if (view.url != address.url) view.loadUrl(address.url)
             }
