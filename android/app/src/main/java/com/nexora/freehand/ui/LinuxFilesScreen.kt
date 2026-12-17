@@ -185,11 +185,12 @@ fun LinuxFilesScreen(padding: PaddingValues) {
                             Text((if (entry.directory) "📁 " else "📄 ") + entry.file.name)
                             Text(if (entry.directory) "Directory" else "${entry.bytes} bytes", style = MaterialTheme.typography.bodySmall)
                         }
-                        if (!entry.directory) TextButton(onClick = { selectedForExport = entry.file; exportPicker.launch(entry.file.name) }) { Text("Export") }
-                        if (!entry.directory) TextButton(onClick = {
-                            selectedForExport = entry.file
-                            exportPicker.launch(entry.file.name)
-                        }) { Text("Export") }
+                        if (!entry.directory) {
+                            TextButton(onClick = {
+                                selectedForExport = entry.file
+                                exportPicker.launch(entry.file.name)
+                            }) { Text("Export") }
+                        }
                         TextButton(onClick = { name = entry.file.name; selectedForRename = entry.file; dialog = "rename" }) { Text("Rename") }
                         TextButton(onClick = {
                             runCatching {
