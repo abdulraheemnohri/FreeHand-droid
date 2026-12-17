@@ -7,8 +7,8 @@ import kotlinx.coroutines.withContext
 
 enum class DebianMaintenanceTask(val title: String, internal val script: String) {
     CHECK("Check for updates", "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get -s upgrade"),
-    UPDATE("Update installed packages", "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get upgrade -y"),
-    FULL_UPGRADE("Full system upgrade and cleanup", "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get full-upgrade -y && apt-get autoremove -y && apt-get clean")
+    UPDATE("Update installed packages", "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade"),
+    FULL_UPGRADE("Full system upgrade and cleanup", "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade && apt-get -y autoremove && apt-get clean")
 }
 
 data class DebianMaintenanceResult(
@@ -29,7 +29,7 @@ object DebianMaintenanceManager {
     suspend fun run(
         context: Context,
         task: DebianMaintenanceTask,
-        onOutput: (String) -> Unit
+        onOutput: suspend (String) -> Unit
     ): DebianMaintenanceResult = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val rootfs = File(app.filesDir, "linux/debian-arm64")
@@ -56,8 +56,10 @@ object DebianMaintenanceManager {
             .start()
         val captured = StringBuilder()
         try {
-            process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
-                lines.forEach { line ->
+            process.outputStream.close()
+            process.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
                     val safeLine = line.take(1_000)
                     synchronized(captured) {
                         captured.append(safeLine).append('\n')
@@ -65,7 +67,7 @@ object DebianMaintenanceManager {
                             captured.delete(0, captured.length - MAX_OUTPUT_CHARS)
                         }
                     }
-                    onOutput(safeLine)
+                    withContext(Dispatchers.Main.immediate) { onOutput(safeLine) }
                 }
             }
             val code = process.waitFor()
