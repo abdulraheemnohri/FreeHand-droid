@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -118,6 +120,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                     preferences.edit().putString("last_state", state).apply()
                     throw cancelled
                 } catch (failure: Exception) {
+                    installProgress = RootfsInstallState.Failed(failure.message ?: "Local Debian installation failed.")
                     state = failure.message ?: "Local Debian installation failed."
                     preferences.edit().putString("last_state", state).apply()
                 } finally {
@@ -173,6 +176,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                 preferences.edit().putString("last_state", state).apply()
                 throw cancelled
             } catch (failure: Exception) {
+                installProgress = RootfsInstallState.Failed(failure.message ?: "Automatic Debian download or installation failed.")
                 state = failure.message ?: "Automatic Debian download or installation failed."
                 preferences.edit().putString("last_state", state).apply()
             } finally {
@@ -225,7 +229,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("SYSTEM / INSTALLATION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text("Debian ARM64", style = MaterialTheme.typography.headlineMedium)
         Text("Deploy a real Debian Bookworm userspace into private app storage. The environment runs through rootless PRoot.", style = MaterialTheme.typography.bodyLarge)
@@ -271,6 +275,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                     val selectedArtifact = artifact
                     installJob = scope.launch {
                         busy = true
+                        installProgress = null
                         try {
                             coordinator.install(selectedArtifact, archive, rootfs, MINIMUM_FREE_BYTES) { next ->
                                 installProgress = next
@@ -286,6 +291,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: Exception) {
+                            installProgress = RootfsInstallState.Failed(failure.message ?: "Installation failed.")
                             state = failure.message ?: "Installation failed."
                             AppEventLog.append(context, "debian-error", state)
                             preferences.edit().putString("last_state", state).apply()
@@ -392,6 +398,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
     }
 }
 
+@Composable
 private fun InstallerStep(number: String, title: String, description: String, complete: Boolean) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(if (complete) "✓" else number, color = if (complete) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
