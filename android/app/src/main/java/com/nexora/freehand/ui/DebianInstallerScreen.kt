@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,6 +72,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
         )
     }
     var busy by remember { mutableStateOf(false) }
+    var installProgress by remember { mutableStateOf<RootfsInstallState?>(null) }
     var installJob by remember { mutableStateOf<Job?>(null) }
     var completionHandled by remember { mutableStateOf(false) }
     val keepAwake = remember(context) { context.getSharedPreferences("app_settings", android.content.Context.MODE_PRIVATE).getBoolean("keep_awake_during_install", true) }
@@ -101,6 +103,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                         rootfsDirectory = rootfs,
                         minimumFreeBytes = MINIMUM_FREE_BYTES
                     ) { next ->
+                        installProgress = next
                         state = next.toDisplayText()
                         if (next !is RootfsInstallState.Downloading && next !is RootfsInstallState.Extracting) AppEventLog.append(context, "debian-install", state)
                         if (next is RootfsInstallState.Installed) rootfsValid = true
@@ -156,6 +159,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                     rootfsDirectory = rootfs,
                     minimumFreeBytes = MINIMUM_FREE_BYTES
                 ) { next ->
+                    installProgress = next
                     state = next.toDisplayText()
                     if (next is RootfsInstallState.Installed) rootfsValid = true
                     if (next !is RootfsInstallState.Downloading &&
@@ -222,22 +226,35 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
     }
 
     Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Debian ARM64 installer", style = MaterialTheme.typography.headlineSmall)
-        Text("Install a real Debian Bookworm ARM64 userspace in app-private storage. No simulated Linux environment is used.", style = MaterialTheme.typography.bodyLarge)
+        Text("SYSTEM / INSTALLATION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text("Debian ARM64", style = MaterialTheme.typography.headlineMedium)
+        Text("Deploy a real Debian Bookworm userspace into private app storage. The environment runs through rootless PRoot.", style = MaterialTheme.typography.bodyLarge)
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Installation status", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    when {
-                        rootfsValid -> "Installed · validated"
-                        rootfs.exists() -> "Needs recovery"
-                        busy -> "Installing"
-                        else -> "Not installed"
-                    },
-                    style = MaterialTheme.typography.headlineSmall
-                )
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("ROOT FILESYSTEM", style = MaterialTheme.typography.labelLarge)
+                    Text(when { rootfsValid -> "READY"; rootfs.exists() -> "RECOVERY"; busy -> "IN PROGRESS"; else -> "NOT INSTALLED" }, style = MaterialTheme.typography.labelLarge, color = if (rootfsValid) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
+                }
+                Text(when { rootfsValid -> "Debian environment verified"; rootfs.exists() -> "Manual recovery required"; busy -> "Setting up your Linux environment"; else -> "Ready for first-time setup" }, style = MaterialTheme.typography.titleLarge)
                 Text(state, style = MaterialTheme.typography.bodyMedium)
-                Text("Destination: ${rootfs.absolutePath}", style = MaterialTheme.typography.bodySmall)
+                if (busy) {
+                    val progress = installProgress?.let(::rootfsProgressFraction)
+                    if (progress == null) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    else {
+                        LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
+                        Text("${(progress * 100).toInt()}% complete", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Text("Install location · ${rootfs.absolutePath}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("SETUP PIPELINE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                InstallerStep("01", "Storage check", "Verify available space before installation.", installProgress is RootfsInstallState.Preparing || rootfsValid)
+                InstallerStep("02", "Secure download", "Fetch the pinned ARM64 archive and verify SHA-256.", installProgress is RootfsInstallState.Downloading || installProgress is RootfsInstallState.ArchiveVerified || installProgress is RootfsInstallState.Extracting || rootfsValid)
+                InstallerStep("03", "Rootfs extraction", "Safely unpack Debian into a staging directory.", installProgress is RootfsInstallState.Extracting || rootfsValid)
+                InstallerStep("04", "Environment validation", "Check Debian binaries and activate the root filesystem.", rootfsValid)
             }
         }
         if (rootfs.exists() && !rootfsValid) {
@@ -256,6 +273,7 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
                         busy = true
                         try {
                             coordinator.install(selectedArtifact, archive, rootfs, MINIMUM_FREE_BYTES) { next ->
+                                installProgress = next
                                 state = next.toDisplayText()
                                 if (next !is RootfsInstallState.Downloading && next !is RootfsInstallState.Extracting) AppEventLog.append(context, "debian-install", state)
                                 if (next is RootfsInstallState.Installed) rootfsValid = true
@@ -374,6 +392,26 @@ fun DebianInstallerScreen(padding: PaddingValues, artifact: VerifiedArtifact?, o
     }
 }
 
+private fun InstallerStep(number: String, title: String, description: String, complete: Boolean) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(if (complete) "✓" else number, color = if (complete) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun rootfsProgressFraction(state: RootfsInstallState): Float? = when (state) {
+    is RootfsInstallState.Downloading -> state.totalBytes?.takeIf { it > 0L }?.let { (state.receivedBytes.toDouble() / it).toFloat().coerceIn(0f, 1f) }
+    is RootfsInstallState.Extracting -> when {
+        state.maximumEntries > 0 -> (state.entriesProcessed.toFloat() / state.maximumEntries).coerceIn(0f, 1f)
+        state.maximumExpandedBytes > 0L -> (state.expandedBytes.toDouble() / state.maximumExpandedBytes).toFloat().coerceIn(0f, 1f)
+        else -> null
+    }
+    is RootfsInstallState.Installed -> 1f
+    else -> null
+}
 private fun RootfsInstallState.toDisplayText(): String = when (this) {
     is RootfsInstallState.Preparing -> "Checking storage: ${formatBytes(availableBytes)} available; ${formatBytes(requiredBytes)} required."
     is RootfsInstallState.Downloading -> if (totalBytes != null) "Downloading: ${formatBytes(receivedBytes)} / ${formatBytes(totalBytes)}." else "Downloading: ${formatBytes(receivedBytes)} received."
