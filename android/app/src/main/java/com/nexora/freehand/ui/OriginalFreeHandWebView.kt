@@ -11,10 +11,21 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.nexora.freehand.runtime.FreeHandServerAddress
@@ -30,6 +41,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 fun OriginalFreeHandWebView(serverUrl: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val address = remember(serverUrl) { FreeHandServerAddress.parse(serverUrl) }
+    var pageProgress by remember(serverUrl) { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var pageError by remember(serverUrl) { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val webView = remember(context) {
         WebView.setWebContentsDebuggingEnabled(false)
         WebView(context).apply {
@@ -46,6 +59,10 @@ fun OriginalFreeHandWebView(serverUrl: String, modifier: Modifier = Modifier) {
             settings.safeBrowsingEnabled = true
 
             webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView, newProgress: Int) {
+                    pageProgress = newProgress.coerceIn(0, 100) / 100f
+                }
+
                 override fun onCreateWindow(
                     view: WebView,
                     isDialog: Boolean,
@@ -63,6 +80,25 @@ fun OriginalFreeHandWebView(serverUrl: String, modifier: Modifier = Modifier) {
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         settings.safeBrowsingEnabled = true
                         webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                    pageError = null
+                    pageProgress = 0f
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    pageProgress = 1f
+                }
+
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: android.webkit.WebResourceError
+                ) {
+                    if (request.isForMainFrame) {
+                        pageError = "The FreeHand page could not load. Check that the local service is still running."
+                    }
+                }
+
                             private val handled = AtomicBoolean(false)
 
                             override fun shouldOverrideUrlLoading(
@@ -146,13 +182,34 @@ fun OriginalFreeHandWebView(serverUrl: String, modifier: Modifier = Modifier) {
         }
     }
 
-    AndroidView(
-        factory = { webView },
-        modifier = modifier,
-        update = { view ->
-            if (view.url != address.url) view.loadUrl(address.url)
+    Box(modifier = modifier) {
+        AndroidView(
+            factory = { webView },
+            modifier = Modifier.fillMaxWidth(),
+            update = { view ->
+                if (view.url != address.url) view.loadUrl(address.url)
+            }
+        )
+        if (pageProgress in 0f..0.99f) {
+            LinearProgressIndicator(
+                progress = pageProgress,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-    )
+        pageError?.let { message ->
+            Column(
+                modifier = Modifier.align(androidx.compose.ui.Alignment.Center).padding(24.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+            ) {
+                Text(message, color = MaterialTheme.colorScheme.error)
+                Button(onClick = {
+                    pageError = null
+                    pageProgress = 0f
+                    webView.reload()
+                }) { Text("Retry page") }
+            }
+        }
+    }
 
     DisposableEffect(webView) {
         onDispose {
