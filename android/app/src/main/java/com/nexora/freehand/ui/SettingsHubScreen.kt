@@ -41,7 +41,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.nexora.freehand.runtime.AppEventLog
 
-private enum class SettingsPage { HOME, LOGS, APP }
+private enum class SettingsPage { HOME, LOGS, APP, MAINTENANCE }
 
 @Composable
 fun SettingsHubScreen(
@@ -65,6 +65,9 @@ fun SettingsHubScreen(
                 SettingsEntry("Linux environment", "Debian installation, recovery and provisioning", "Open installer", onInstaller = onOpenInstaller)
             }
             item {
+                SettingsEntry("Debian system updates", "Recheck repositories, update packages and run full system maintenance", "Manage updates", onInstaller = { page = SettingsPage.MAINTENANCE })
+            }
+            item {
                 SettingsEntry("Application settings", "Appearance, behaviour and diagnostics preferences", "Configure", onInstaller = { page = SettingsPage.APP })
             }
             item {
@@ -82,6 +85,7 @@ fun SettingsHubScreen(
         }
         SettingsPage.LOGS -> LogsPage(padding) { page = SettingsPage.HOME }
         SettingsPage.APP -> AppPreferencesPage(padding) { page = SettingsPage.HOME }
+        SettingsPage.MAINTENANCE -> DebianMaintenanceScreen(padding) { page = SettingsPage.HOME }
     }
 }
 
